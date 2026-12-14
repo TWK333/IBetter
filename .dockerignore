@@ -1,0 +1,39 @@
+# =============================================================================
+# IBetter · .dockerignore
+# =============================================================================
+
+# Version control
+.git
+.gitignore
+
+# Dependencies (rebuilt in Docker)
+node_modules
+
+# Build outputs (rebuilt in Docker)
+.next
+out
+
+# Environment files (injected via docker-compose)
+.env
+.env.*
+
+# IDE / OS
+.vscode
+.idea
+.DS_Store
+*.swp
+*.swo
+
+# Prisma migrations state (regenerated at runtime)
+prisma/migrations/**/migration_lock.toml
+
+# Project meta (not needed at runtime)
+progress/
+prompts/
+skills/
+README.md
+.codebuddy/
+
+# Test & CI artefacts
+coverage/
+*.log

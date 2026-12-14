@@ -1,0 +1,240 @@
+// =============================================================================
+// IBetter · Prisma Schema
+// -----------------------------------------------------------------------------
+// Phase 3 — real PostgreSQL persistence. When `DATABASE_URL` is empty the app
+// falls back to `lib/db/mock.ts` in development; production aborts on boot.
+// =============================================================================
+
+generator client {
+  provider        = "prisma-client-js"
+  // Enable full-text search on PostgreSQL
+  previewFeatures = ["fullTextSearch"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  // Optional: separate direct URL for migrations when using a connection pooler
+  // directUrl = env("DIRECT_URL")
+}
+
+// =============================================================================
+// Enums
+// =============================================================================
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+// =============================================================================
+// Auth — NextAuth.js v5 (JWT strategy, no Session table needed)
+// =============================================================================
+
+model User {
+  id              String    @id @default(cuid())
+  name            String?
+  email           String    @unique
+  emailVerified   DateTime?
+  image           String?
+  hashedPassword  String?
+
+  accounts        Account[]
+  invoices        Invoice[]
+  companies       Company[]
+  clients         Client[]
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model Account {
+  id                  String  @id @default(cuid())
+  userId              String
+  type                String
+  provider            String
+  providerAccountId   String
+  refresh_token       String? @db.Text
+  access_token        String? @db.Text
+  expires_at          Int?
+  token_type          String?
+  scope               String?
+  id_token            String? @db.Text
+  session_state       String?
+
+  user                User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@unique([provider, providerAccountId])
+}
+
+// =============================================================================
+// Company — the seller issuing the invoice
+// =============================================================================
+
+model Company {
+  id                  String   @id @default(cuid())
+  name                String
+  ssmRegistrationNo   String   @unique
+  sstRegistrationNo   String?
+  tin                 String?  @unique
+
+  addressLine1        String
+  addressLine2        String?
+  city                String
+  postcode            String
+  state               String
+  country             String   @default("Malaysia")
+
+  email               String?
+  phone               String?
+
+  bankName            String?
+  bankAccountNo       String?
+  bankAccountName     String?
+
+  logoUrl             String?
+
+  // ---- Owner (data isolation) ----
+  userId              String
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  invoices            Invoice[]
+
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([name])
+  @@index([userId])
+}
+
+// =============================================================================
+// Client — the buyer receiving the invoice
+// =============================================================================
+
+model Client {
+  id                  String   @id @default(cuid())
+  name                String
+  tin                 String?
+
+  addressLine1        String
+  addressLine2        String?
+  city                String
+  postcode            String
+  state               String
+  country             String   @default("Malaysia")
+
+  email               String?
+  phone               String?
+  note                String?
+
+  // ---- Owner (data isolation) ----
+  userId              String
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  invoices            Invoice[]
+
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([name])
+  @@index([email])
+  @@index([userId])
+}
+
+// =============================================================================
+// Invoice
+// =============================================================================
+
+model Invoice {
+  id                  String         @id @default(cuid())
+  invoiceNo           String         @unique
+  status              InvoiceStatus  @default(DRAFT)
+
+  issueDate           DateTime       @db.Date
+  dueDate             DateTime       @db.Date
+  currency            String         @default("MYR")
+  paymentTermDays     Int            @default(30)
+  notes               String?
+
+  // Totals (stored pre-computed so list views stay cheap).
+  subtotal            Decimal        @default(0)  @db.Decimal(14, 2)
+  totalDiscount       Decimal        @default(0)  @db.Decimal(14, 2)
+  sstAmount           Decimal        @default(0)  @db.Decimal(14, 2)
+  grandTotal          Decimal        @default(0)  @db.Decimal(14, 2)
+  amountInWords       String         @default("")
+
+  // ---------- Relations ---------------------------------------------------
+  userId              String
+  user                User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  companyId           String
+  company             Company        @relation(fields: [companyId], references: [id])
+
+  clientId            String
+  client              Client         @relation(fields: [clientId], references: [id])
+
+  lineItems           LineItem[]
+
+  // ---------- LHDN e-Invoice (Phase 5 reserved) ---------------------------
+  lhdnUuid            String?
+  lhdnSubmittedAt     DateTime?
+  lhdnStatus          String?
+
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  // ---- Indexes -----------------------------------------------------------
+  @@index([userId])
+  @@index([status, issueDate])
+  @@index([clientId])
+  @@index([companyId])
+  @@index([invoiceNo])
+  @@index([grandTotal])
+}
+
+// =============================================================================
+// LineItem
+// =============================================================================
+
+model LineItem {
+  id                  String   @id @default(cuid())
+  description         String
+  quantity            Decimal  @default(0)  @db.Decimal(14, 4)
+  unitPrice           Decimal  @default(0)  @db.Decimal(14, 4)
+  discount            Decimal  @default(0)  @db.Decimal(14, 2)
+  sstRate             Int      @default(0)
+  subtotal            Decimal  @default(0)  @db.Decimal(14, 2)
+  sstAmount           Decimal  @default(0)  @db.Decimal(14, 2)
+  total               Decimal  @default(0)  @db.Decimal(14, 2)
+  // Display order in the rendered invoice.
+  position            Int      @default(0)
+
+  invoiceId           String
+  invoice             Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([invoiceId, position])
+}
+
+// =============================================================================
+// Phase 7 · pgvector scaffolding (reserved — not yet enabled)
+// =============================================================================
+// When ready, uncomment and run `prisma migrate dev --name add-vector`.
+//
+// model InvoiceEmbedding {
+//   id          String                          @id @default(cuid())
+//   invoiceId   String                          @unique
+//   invoice     Invoice                         @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+//   embedding   Unsupported("vector(1536)")
+//   createdAt   DateTime                        @default(now())
+//
+//   @@index([embedding], type: Hnsw(ops: VectorCosineOps))
+// }

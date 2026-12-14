@@ -1,0 +1,33 @@
+# =============================================================================
+# IBetter · Docker Compose (Dev mode — only PostgreSQL)
+# =============================================================================
+# Usage:
+#   docker compose -f docker-compose.dev.yml up -d    # Start Postgres only
+#   docker compose -f docker-compose.dev.yml down      # Stop Postgres
+#
+# Then run the app natively:
+#   npm run dev
+# =============================================================================
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: ibetter-pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ibetter
+      POSTGRES_PASSWORD: ibetter
+      POSTGRES_DB: ibetter
+    ports:
+      - "5433:5432"
+    volumes:
+      - ibetter-pgdata-dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ibetter"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  ibetter-pgdata-dev:
+    driver: local
