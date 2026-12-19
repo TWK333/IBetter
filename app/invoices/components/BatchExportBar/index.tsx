@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { Download, FileSpreadsheet, FileText, X } from 'lucide-react';
+import { FileSpreadsheet, FileText, X } from 'lucide-react';
 
 import Button from '@/components/Button';
 import { toast } from '@/components/Toast/_hooks';
@@ -48,7 +48,9 @@ const BatchExportBar = ({ selectedIds, onClear }: BatchExportBarProps): JSX.Elem
 
   return (
     <div className="fixed bottom-6 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 animate-ibi-fade-up items-center gap-3 rounded-full border border-ibi-line bg-ibi-bg-white px-4 py-2.5 shadow-ibi-card-hover sm:w-auto sm:gap-4 sm:px-6 sm:py-3">
-      <span className="shrink-0 font-serif text-sm font-semibold text-ibi-ink-black">{count} selected</span>
+      <span className="shrink-0 font-serif text-sm font-semibold text-ibi-ink-black">
+        {count} selected
+      </span>
 
       <div className="h-5 w-px bg-ibi-line" />
 

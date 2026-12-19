@@ -2,6 +2,7 @@
 
 import { ArrowRight, CheckCheck, RotateCcw, SkipForward } from 'lucide-react';
 
+import { useInvoiceDraftStore } from '@/stores/useInvoiceDraftStore';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
 import { cn } from '@/lib/cn';
@@ -10,34 +11,49 @@ import { useConversationFlow } from './_hooks';
 import type { ConversationFlowProps } from './type';
 
 const ConversationFlow = ({ className }: ConversationFlowProps): JSX.Element => {
-  const { current, history, answer, setAnswer, submit, rewind, skip, goTo, isFirst, isComplete } =
-    useConversationFlow();
+  const draft = useInvoiceDraftStore((state) => state.draft);
+  const {
+    questions,
+    current,
+    history,
+    answer,
+    setAnswer,
+    submit,
+    rewind,
+    skip,
+    goTo,
+    isFirst,
+    isComplete,
+  } = useConversationFlow();
 
   return (
     <section
       className={cn(
-        'ibi-conversation flex min-h-[360px] flex-col rounded-[20px] border border-ibi-line bg-ibi-bg-white p-5 shadow-ibi-card sm:min-h-[520px] sm:rounded-[28px] sm:p-8',
+        'ibi-conversation flex min-h-[360px] flex-col rounded-2xl border border-ibi-line bg-ibi-bg-white p-5 shadow-ibi-card sm:p-8',
         className,
       )}
       aria-live="polite"
     >
       <header className="ibi-conversation__header flex items-center justify-between">
         <div>
-          <p className="text-eyebrow uppercase text-ibi-ink-muted">Conversation</p>
           <h2 className="mt-2 font-serif text-2xl font-semibold text-ibi-ink-black">
-            {isComplete ? 'All set — review on the right.' : 'Let us gather the essentials.'}
+            {isComplete ? 'Review your details' : 'Invoice details'}
           </h2>
         </div>
         {!isComplete ? (
           <span className="ibi-tabular text-xs text-ibi-ink-muted">
-            {String(history.length + 1).padStart(2, '0')} / 05
+            {String(history.length + 1).padStart(2, '0')} /{' '}
+            {String(questions.length).padStart(2, '0')}
           </span>
         ) : null}
       </header>
 
       {/* History stream */}
       {history.length > 0 ? (
-        <ol className="ibi-conversation__history mt-8 space-y-3" role="list">
+        <ol
+          className="ibi-conversation__history mt-4 max-h-48 space-y-2 overflow-y-auto"
+          role="list"
+        >
           {history.map((question, index) => (
             <li
               key={question.id}
@@ -47,7 +63,7 @@ const ConversationFlow = ({ className }: ConversationFlowProps): JSX.Element => 
               <button
                 type="button"
                 onClick={(): void => goTo(index)}
-                className="ibi-conversation__bubble-button hover:bg-ibi-bg-tint/70 group flex w-full flex-col gap-1 rounded-2xl bg-ibi-bg-tint px-5 py-3 text-left transition-colors duration-300"
+                className="ibi-conversation__bubble-button group flex w-full flex-col gap-1 rounded-2xl bg-ibi-bg-tint px-5 py-3 text-left transition-colors duration-300 hover:bg-ibi-bg-tint/70"
                 aria-label={`Revisit: ${question.prompt}`}
               >
                 <span className="text-[11px] uppercase tracking-[0.24em] text-ibi-ink-muted">
@@ -57,7 +73,7 @@ const ConversationFlow = ({ className }: ConversationFlowProps): JSX.Element => 
                   {question.prompt}
                 </span>
                 <span className="ibi-tabular text-xs text-ibi-primary-deep">
-                  {question.answerOf({}) || '—'}
+                  {question.answerOf(draft) || '—'}
                 </span>
               </button>
             </li>
@@ -67,7 +83,7 @@ const ConversationFlow = ({ className }: ConversationFlowProps): JSX.Element => 
 
       {/* Current question */}
       {current ? (
-        <div className="ibi-conversation__current mt-10 flex-1">
+        <div className="ibi-conversation__current mt-5 flex-1">
           <p className="text-eyebrow uppercase text-ibi-primary-deep">{current.stage}</p>
           <h3 className="mt-3 font-serif text-display-md font-semibold leading-[1.15] text-ibi-ink-black">
             {current.prompt}
@@ -87,7 +103,6 @@ const ConversationFlow = ({ className }: ConversationFlowProps): JSX.Element => 
           >
             <Input
               inputSize="lg"
-              autoFocus
               value={answer}
               placeholder={current.placeholder}
               onChange={(event): void => setAnswer(event.target.value)}
@@ -134,17 +149,23 @@ const ConversationFlow = ({ className }: ConversationFlowProps): JSX.Element => 
       ) : null}
 
       {isComplete ? (
-        <div className="ibi-conversation__done bg-ibi-bg-tint/70 mt-10 flex-1 rounded-2xl p-8">
+        <div className="ibi-conversation__done mt-5 flex-1 rounded-2xl bg-ibi-bg-tint/70 p-8">
           <div className="flex items-center gap-3 text-ibi-primary-deep">
             <CheckCheck className="h-5 w-5" aria-hidden="true" />
             <span className="text-eyebrow uppercase">Review &amp; export</span>
           </div>
           <p className="mt-3 font-serif text-2xl font-semibold text-ibi-ink-black">
-            Every question answered.
+            Check addresses and prices.
           </p>
           <p className="mt-2 max-w-md text-sm leading-relaxed text-ibi-ink-gray">
-            Switch to the form view above to fine-tune amounts, then download the PDF from the
-            export bar below.
+            <button
+              type="button"
+              className="font-semibold text-ibi-primary underline"
+              onClick={() => useInvoiceDraftStore.getState().setMode('form')}
+            >
+              Open the form
+            </button>{' '}
+            to complete the seller and client details before exporting.
           </p>
         </div>
       ) : null}

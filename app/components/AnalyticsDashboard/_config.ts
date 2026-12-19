@@ -1,12 +1,12 @@
 /** Chart color tokens — reference CSS custom properties for consistency. */
 export const CHART_COLORS = {
-  issued: '#2563eb',
-  paid: '#16a34a',
-  overdue: '#dc2626',
-  pending: '#f59e0b',
-  accent: '#60a5fa',
-  muted: '#6b7280',
-  line: '#e5e7eb',
+  issued: 'var(--ibi-color-primary)',
+  paid: 'var(--ibi-color-apricot)',
+  overdue: 'var(--ibi-color-overdue)',
+  pending: 'var(--ibi-color-pending)',
+  accent: 'var(--ibi-color-primary-light)',
+  muted: 'var(--ibi-color-ink-muted)',
+  line: 'var(--ibi-color-line)',
 } as const;
 
-export const CHART_HEIGHT = 280 as const;
+export const CHART_HEIGHT = 226 as const;

@@ -351,13 +351,13 @@ const InvoiceDocument = ({ invoice }: InvoiceDocumentProps): JSX.Element => {
         {/* Summary */}
         <View style={styles.summaryBlock}>
           <View style={styles.summaryRow}>
-            <Text>Subtotal</Text>
+            <Text>Net subtotal</Text>
             <Text>{formatMyr(totals.subtotal)}</Text>
           </View>
           {Number(totals.totalDiscount) > 0 ? (
             <View style={styles.summaryRow}>
-              <Text>Discount</Text>
-              <Text>− {formatMyr(totals.totalDiscount)}</Text>
+              <Text>Discount included</Text>
+              <Text>{formatMyr(totals.totalDiscount)}</Text>
             </View>
           ) : null}
           <View style={styles.summaryRow}>

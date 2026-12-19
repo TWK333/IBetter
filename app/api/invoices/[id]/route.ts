@@ -5,7 +5,7 @@ import { db } from '@/lib/db';
 import { buildInvoiceFromDraft } from '@/lib/invoice/seedFromDraft';
 import { logger } from '@/lib/logger';
 import { updateInvoicePayloadSchema } from '@/lib/validators/invoice';
-import type { Invoice } from '@/types/invoice';
+import { fetchInvoiceById } from '@/lib/db/queries';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -14,22 +14,12 @@ interface RouteContext {
   params: { id: string };
 }
 
-/**
- * Load a single invoice from Prisma (preferred) or mock.
- */
-const loadInvoice = async (id: string): Promise<Invoice | null> => {
-  if (db.invoices) {
-    return db.invoices.get(id);
-  }
-  return db.mock.invoices.get(id);
-};
-
 /* -------------------------------------------------------------------------- */
 /* GET /api/invoices/[id]                                                     */
 /* -------------------------------------------------------------------------- */
 
 export const GET = async (_request: NextRequest, { params }: RouteContext): Promise<Response> => {
-  const invoice = await loadInvoice(params.id);
+  const invoice = await fetchInvoiceById(params.id);
   if (!invoice) {
     return fail(404, API_ERROR_CODES.NOT_FOUND, `Invoice "${params.id}" was not found.`);
   }
@@ -41,7 +31,7 @@ export const GET = async (_request: NextRequest, { params }: RouteContext): Prom
 /* -------------------------------------------------------------------------- */
 
 export const PUT = async (request: NextRequest, { params }: RouteContext): Promise<Response> => {
-  const existing = await loadInvoice(params.id);
+  const existing = await fetchInvoiceById(params.id);
   if (!existing) {
     return fail(404, API_ERROR_CODES.NOT_FOUND, `Invoice "${params.id}" was not found.`);
   }
@@ -71,6 +61,8 @@ export const PUT = async (request: NextRequest, { params }: RouteContext): Promi
     fallbackClient: existing.client,
   });
 
+  updated.companyId = updated.company.id = existing.companyId;
+  updated.clientId = updated.client.id = existing.clientId;
   /* ----- Prisma path ----- */
   if (db.invoices) {
     try {

@@ -15,7 +15,7 @@ import {
 /** Any numeric string with 2 dp (API payload format for Decimal). */
 const decimalString = z.string().regex(/^-?\d+(\.\d{1,4})?$/, 'Must be a decimal with up to 4 dp');
 
-const isoDateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Must be an ISO date (YYYY-MM-DD)');
+const isoDateString = z.string().date('Enter a valid date (YYYY-MM-DD)');
 
 /* -------------------------------------------------------------------------- */
 /* Entities                                                                    */
@@ -122,7 +122,12 @@ export const invoiceSchema = z.object({
 /* Draft — deep partial for the generator                                      */
 /* -------------------------------------------------------------------------- */
 
-export const invoiceDraftSchema = invoiceSchema.partial();
+export const invoiceDraftSchema = invoiceSchema
+  .extend({
+    company: companySchema.extend({ id: z.string().default('') }),
+    client: clientSchema.extend({ id: z.string().default('') }),
+  })
+  .partial();
 
 /** Payload validators used by API routes. */
 export const createInvoicePayloadSchema = z.object({

@@ -22,14 +22,14 @@ import type { InvoiceTotals, LineItem } from '@/types/invoice';
 export const recalcLineItem = (item: LineItem): LineItem => {
   const quantity = toDecimal(item.quantity);
   const unitPrice = toDecimal(item.unitPrice);
-  const discount = toDecimal(item.discount);
+  const discount = roundMyr(toDecimal(item.discount));
 
   const gross = quantity.times(unitPrice);
   const netRaw = gross.minus(discount);
-  const subtotal = netRaw.isNegative() ? new Decimal(0) : netRaw;
+  const subtotal = netRaw.isNegative() ? new Decimal(0) : roundMyr(netRaw);
 
   const sstRate = new Decimal(item.sstRate ?? 0).dividedBy(100);
-  const sstAmount = subtotal.times(sstRate);
+  const sstAmount = roundMyr(subtotal.times(sstRate));
   const total = subtotal.plus(sstAmount);
 
   return {

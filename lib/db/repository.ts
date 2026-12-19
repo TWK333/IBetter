@@ -11,16 +11,17 @@
  *     LineItems in a single round-trip.
  */
 
-import type { Prisma, PrismaClient } from '@prisma/client';
+import type { Prisma, PrismaClient, InvoiceStatus as DbStatus } from '@prisma/client';
 
-import { serialiseMyr } from '@/lib/formatters/currency';
-import { toIsoDate } from '@/lib/formatters/date';
+import { DEFAULT_PAGE_SIZE } from '@/lib/constants/app';
+
 import type {
   Client,
   Company,
   Invoice,
   InvoiceStatus,
   InvoiceTotals,
+  InvoiceSummary,
   LineItem,
 } from '@/types/invoice';
 
@@ -36,7 +37,7 @@ const INVOICE_INCLUDE = {
 } satisfies Prisma.InvoiceInclude;
 
 /** Map our lowercase domain status to Prisma enum. */
-const STATUS_TO_PRISMA: Record<InvoiceStatus, Prisma.EnumInvoiceStatusFilter['equals']> = {
+const STATUS_TO_PRISMA: Record<InvoiceStatus, DbStatus> = {
   draft: 'DRAFT',
   sent: 'SENT',
   paid: 'PAID',
@@ -56,10 +57,9 @@ const PRISMA_TO_STATUS: Record<string, InvoiceStatus> = {
 /* Mappers  — Prisma row → Domain type                                         */
 /* -------------------------------------------------------------------------- */
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type PrismaInvoiceRow = any;
+type PrismaInvoiceRow = Prisma.InvoiceGetPayload<{ include: typeof INVOICE_INCLUDE }>;
 
-const mapCompany = (row: PrismaInvoiceRow): Company => ({
+const mapCompany = (row: PrismaInvoiceRow['company']): Company => ({
   id: row.id,
   name: row.name,
   ssmRegistrationNo: row.ssmRegistrationNo,
@@ -79,7 +79,7 @@ const mapCompany = (row: PrismaInvoiceRow): Company => ({
   logoUrl: row.logoUrl ?? null,
 });
 
-const mapClient = (row: PrismaInvoiceRow): Client => ({
+const mapClient = (row: PrismaInvoiceRow['client']): Client => ({
   id: row.id,
   name: row.name,
   tin: row.tin ?? null,
@@ -94,33 +94,24 @@ const mapClient = (row: PrismaInvoiceRow): Client => ({
   note: row.note ?? null,
 });
 
-const mapLineItem = (row: PrismaInvoiceRow): LineItem => ({
+const mapLineItem = (row: PrismaInvoiceRow['lineItems'][number]): LineItem => ({
   id: row.id,
   description: row.description,
-  quantity: serialiseMyrFromDecimal(row.quantity, 4),
-  unitPrice: serialiseMyrFromDecimal(row.unitPrice, 4),
-  discount: serialiseMyrFromDecimal(row.discount, 2),
+  quantity: row.quantity.toFixed(4),
+  unitPrice: row.unitPrice.toFixed(4),
+  discount: row.discount.toFixed(2),
   sstRate: row.sstRate,
-  subtotal: serialiseMyrFromDecimal(row.subtotal, 2),
-  sstAmount: serialiseMyrFromDecimal(row.sstAmount, 2),
-  total: serialiseMyrFromDecimal(row.total, 2),
+  subtotal: row.subtotal.toFixed(2),
+  sstAmount: row.sstAmount.toFixed(2),
+  total: row.total.toFixed(2),
 });
-
-const serialiseMyrFromDecimal = (value: unknown, dp: number): string => {
-  if (value === null || value === undefined) return '0.00';
-  // Prisma Decimal values have a `toFixed` method
-  if (typeof value === 'object' && value !== null && 'toFixed' in value) {
-    return (value as { toFixed: (dp: number) => string }).toFixed(dp);
-  }
-  return serialiseMyr(value as string);
-};
 
 const mapInvoice = (row: PrismaInvoiceRow): Invoice => {
   const totals: InvoiceTotals = {
-    subtotal: serialiseMyrFromDecimal(row.subtotal, 2),
-    totalDiscount: serialiseMyrFromDecimal(row.totalDiscount, 2),
-    sstAmount: serialiseMyrFromDecimal(row.sstAmount, 2),
-    grandTotal: serialiseMyrFromDecimal(row.grandTotal, 2),
+    subtotal: row.subtotal.toFixed(2),
+    totalDiscount: row.totalDiscount.toFixed(2),
+    sstAmount: row.sstAmount.toFixed(2),
+    grandTotal: row.grandTotal.toFixed(2),
     amountInWords: row.amountInWords ?? '',
   };
 
@@ -128,9 +119,9 @@ const mapInvoice = (row: PrismaInvoiceRow): Invoice => {
     id: row.id,
     invoiceNo: row.invoiceNo,
     status: PRISMA_TO_STATUS[row.status] ?? 'draft',
-    issueDate: toIsoDate(row.issueDate) ?? '',
-    dueDate: toIsoDate(row.dueDate) ?? '',
-    currency: row.currency,
+    issueDate: row.issueDate.toISOString().slice(0, 10),
+    dueDate: row.dueDate.toISOString().slice(0, 10),
+    currency: 'MYR',
     paymentTermDays: row.paymentTermDays,
     notes: row.notes ?? null,
     companyId: row.companyId,
@@ -179,7 +170,7 @@ export interface ListInvoicesResult {
 /* Repository                                                                  */
 /* -------------------------------------------------------------------------- */
 
-export const createInvoiceRepository = (prisma: PrismaClient) => {
+export const createInvoiceRepository = (prisma: PrismaClient, owner: () => Promise<string>) => {
   /**
    * Build the Prisma `where` clause for list/count.
    */
@@ -221,24 +212,64 @@ export const createInvoiceRepository = (prisma: PrismaClient) => {
     /* -------------------------------------------------------------------- */
     /* List (supports both cursor & offset pagination)                       */
     /* -------------------------------------------------------------------- */
+    async summaries(status?: InvoiceStatus, search?: string, page?: number) {
+      const userId = await owner();
+      const where = { ...buildWhere(status, search), userId };
+      const [rows, count, aggregate] = await Promise.all([
+        prisma.invoice.findMany({
+          where,
+          orderBy: [{ issueDate: 'desc' }, { id: 'asc' }],
+          ...(page ? { take: DEFAULT_PAGE_SIZE, skip: (page - 1) * DEFAULT_PAGE_SIZE } : {}),
+          select: {
+            id: true,
+            invoiceNo: true,
+            issueDate: true,
+            dueDate: true,
+            status: true,
+            clientId: true,
+            client: { select: { name: true } },
+            grandTotal: true,
+          },
+        }),
+        status || search ? prisma.invoice.count({ where: { userId } }) : undefined,
+        page
+          ? prisma.invoice.aggregate({ where, _sum: { grandTotal: true }, _count: true })
+          : undefined,
+      ]);
+      const items = rows.map(
+        ({ grandTotal, issueDate, dueDate, status, ...rest }): InvoiceSummary => ({
+          ...rest,
+          issueDate: issueDate.toISOString().slice(0, 10),
+          dueDate: dueDate.toISOString().slice(0, 10),
+          status: PRISMA_TO_STATUS[status],
+          totals: { grandTotal: grandTotal.toFixed(2) },
+        }),
+      );
+      const matches = aggregate?._count ?? items.length;
+      return {
+        items,
+        total: count ?? matches,
+        matches,
+        value: aggregate?._sum.grandTotal?.toFixed(2) ?? '0.00',
+      };
+    },
     async list(input: ListInvoicesInput): Promise<ListInvoicesResult> {
       const { status, search, sort, order, pagination } = input;
-      const where = buildWhere(status, search);
-      const orderBy = buildOrderBy(sort, order);
+      const where = { ...buildWhere(status, search), userId: await owner() };
+      const orderBy = [buildOrderBy(sort, order), { id: 'asc' as const }];
 
       // Count total for the filtered set
       const total = await prisma.invoice.count({ where });
 
       // Detect pagination mode
-      if ('cursor' in pagination && pagination.cursor) {
+      if ('take' in pagination || 'cursor' in pagination) {
         const take = pagination.take ?? 20;
         const rows = await prisma.invoice.findMany({
           where,
           orderBy,
           include: INVOICE_INCLUDE,
           take: take + 1, // Fetch one extra to check if there's a next page
-          cursor: { id: pagination.cursor },
-          skip: 1, // Skip the cursor itself
+          ...(pagination.cursor ? { cursor: { id: pagination.cursor }, skip: 1 } : {}),
         });
 
         const hasMore = rows.length > take;
@@ -267,9 +298,17 @@ export const createInvoiceRepository = (prisma: PrismaClient) => {
     /* -------------------------------------------------------------------- */
     /* Get by id                                                             */
     /* -------------------------------------------------------------------- */
+    async getMany(ids: string[]): Promise<Invoice[]> {
+      const rows = await prisma.invoice.findMany({
+        where: { userId: await owner(), id: { in: ids } },
+        include: INVOICE_INCLUDE,
+      });
+      const byId = new Map(rows.map((row) => [row.id, mapInvoice(row)]));
+      return ids.flatMap((id) => byId.get(id) ?? []);
+    },
     async get(id: string): Promise<Invoice | null> {
       const row = await prisma.invoice.findUnique({
-        where: { id },
+        where: { id, userId: await owner() },
         include: INVOICE_INCLUDE,
       });
       return row ? mapInvoice(row) : null;
@@ -279,20 +318,24 @@ export const createInvoiceRepository = (prisma: PrismaClient) => {
     /* Create (upsert Company + Client, then Invoice + LineItems)            */
     /* -------------------------------------------------------------------- */
     async create(invoice: Invoice): Promise<Invoice> {
+      const userId = await owner();
       const row = await prisma.$transaction(async (tx) => {
         // Upsert company
         const company = await tx.company.upsert({
           where: {
-            ssmRegistrationNo: invoice.company.ssmRegistrationNo || `__tmp_${invoice.companyId}`,
+            userId_ssmRegistrationNo: {
+              userId,
+              ssmRegistrationNo: invoice.company.ssmRegistrationNo || `__tmp_${invoice.companyId}`,
+            },
           },
-          create: mapCompanyToCreate(invoice.company, invoice.companyId),
+          create: mapCompanyToCreate(invoice.company, invoice.companyId, userId),
           update: mapCompanyToUpdate(invoice.company),
         });
 
         // Upsert client
         const client = await tx.client.upsert({
-          where: { id: invoice.clientId },
-          create: mapClientToCreate(invoice.client, invoice.clientId),
+          where: { userId, id: invoice.clientId },
+          create: mapClientToCreate(invoice.client, invoice.clientId, userId),
           update: mapClientToUpdate(invoice.client),
         });
 
@@ -300,33 +343,12 @@ export const createInvoiceRepository = (prisma: PrismaClient) => {
         return tx.invoice.create({
           data: {
             id: invoice.id,
-            invoiceNo: invoice.invoiceNo,
-            status: STATUS_TO_PRISMA[invoice.status] as Prisma.InputJsonValue as never,
-            issueDate: new Date(invoice.issueDate),
-            dueDate: new Date(invoice.dueDate),
-            currency: invoice.currency,
-            paymentTermDays: invoice.paymentTermDays,
-            notes: invoice.notes,
-            subtotal: invoice.totals.subtotal,
-            totalDiscount: invoice.totals.totalDiscount,
-            sstAmount: invoice.totals.sstAmount,
-            grandTotal: invoice.totals.grandTotal,
-            amountInWords: invoice.totals.amountInWords,
+            userId,
+            ...invoiceFields(invoice),
             companyId: company.id,
             clientId: client.id,
             lineItems: {
-              create: invoice.lineItems.map((item, index) => ({
-                id: item.id,
-                description: item.description,
-                quantity: item.quantity,
-                unitPrice: item.unitPrice,
-                discount: item.discount,
-                sstRate: item.sstRate,
-                subtotal: item.subtotal,
-                sstAmount: item.sstAmount,
-                total: item.total,
-                position: index,
-              })),
+              create: lineRows(invoice),
             },
           },
           include: INVOICE_INCLUDE,
@@ -340,51 +362,25 @@ export const createInvoiceRepository = (prisma: PrismaClient) => {
     /* Update                                                                */
     /* -------------------------------------------------------------------- */
     async update(invoice: Invoice): Promise<Invoice> {
+      const userId = await owner();
       const row = await prisma.$transaction(async (tx) => {
         // Update company
         await tx.company.update({
-          where: { id: invoice.companyId },
+          where: { userId, id: invoice.companyId },
           data: mapCompanyToUpdate(invoice.company),
         });
 
         // Update client
         await tx.client.update({
-          where: { id: invoice.clientId },
+          where: { userId, id: invoice.clientId },
           data: mapClientToUpdate(invoice.client),
         });
 
-        // Delete old line items & recreate (simpler than diff-based updates for MVP)
-        await tx.lineItem.deleteMany({ where: { invoiceId: invoice.id } });
-
         return tx.invoice.update({
-          where: { id: invoice.id },
+          where: { userId, id: invoice.id },
           data: {
-            invoiceNo: invoice.invoiceNo,
-            status: STATUS_TO_PRISMA[invoice.status] as Prisma.InputJsonValue as never,
-            issueDate: new Date(invoice.issueDate),
-            dueDate: new Date(invoice.dueDate),
-            currency: invoice.currency,
-            paymentTermDays: invoice.paymentTermDays,
-            notes: invoice.notes,
-            subtotal: invoice.totals.subtotal,
-            totalDiscount: invoice.totals.totalDiscount,
-            sstAmount: invoice.totals.sstAmount,
-            grandTotal: invoice.totals.grandTotal,
-            amountInWords: invoice.totals.amountInWords,
-            lineItems: {
-              create: invoice.lineItems.map((item, index) => ({
-                id: item.id,
-                description: item.description,
-                quantity: item.quantity,
-                unitPrice: item.unitPrice,
-                discount: item.discount,
-                sstRate: item.sstRate,
-                subtotal: item.subtotal,
-                sstAmount: item.sstAmount,
-                total: item.total,
-                position: index,
-              })),
-            },
+            ...invoiceFields(invoice),
+            lineItems: { deleteMany: {}, create: lineRows(invoice) },
           },
           include: INVOICE_INCLUDE,
         });
@@ -397,12 +393,8 @@ export const createInvoiceRepository = (prisma: PrismaClient) => {
     /* Delete                                                                */
     /* -------------------------------------------------------------------- */
     async remove(id: string): Promise<boolean> {
-      try {
-        await prisma.invoice.delete({ where: { id } });
-        return true;
-      } catch {
-        return false;
-      }
+      const result = await prisma.invoice.deleteMany({ where: { id, userId: await owner() } });
+      return result.count > 0;
     },
   };
 };
@@ -411,27 +403,19 @@ export const createInvoiceRepository = (prisma: PrismaClient) => {
 /* Internal mappers — domain → Prisma create/update shapes                     */
 /* -------------------------------------------------------------------------- */
 
-const mapCompanyToCreate = (company: Company, fallbackId: string): Prisma.CompanyCreateInput => ({
+const mapCompanyToCreate = (
+  company: Company,
+  fallbackId: string,
+  userId: string,
+): Prisma.CompanyUncheckedCreateInput => ({
+  userId,
   id: company.id || fallbackId,
-  name: company.name,
+  ...mapCompanyToUpdate(company),
   ssmRegistrationNo: company.ssmRegistrationNo || `__tmp_${fallbackId}`,
-  sstRegistrationNo: company.sstRegistrationNo,
-  tin: company.tin,
-  addressLine1: company.addressLine1,
-  addressLine2: company.addressLine2,
-  city: company.city,
-  postcode: company.postcode,
-  state: company.state,
-  country: company.country,
-  email: company.email,
-  phone: company.phone,
-  bankName: company.bankName,
-  bankAccountNo: company.bankAccountNo,
-  bankAccountName: company.bankAccountName,
-  logoUrl: company.logoUrl,
 });
 
-const mapCompanyToUpdate = (company: Company): Prisma.CompanyUpdateInput => ({
+const mapCompanyToUpdate = (company: Company) => ({
+  ssmRegistrationNo: company.ssmRegistrationNo || undefined,
   name: company.name,
   sstRegistrationNo: company.sstRegistrationNo,
   tin: company.tin,
@@ -449,22 +433,17 @@ const mapCompanyToUpdate = (company: Company): Prisma.CompanyUpdateInput => ({
   logoUrl: company.logoUrl,
 });
 
-const mapClientToCreate = (client: Client, fallbackId: string): Prisma.ClientCreateInput => ({
+const mapClientToCreate = (
+  client: Client,
+  fallbackId: string,
+  userId: string,
+): Prisma.ClientUncheckedCreateInput => ({
+  userId,
   id: client.id || fallbackId,
-  name: client.name,
-  tin: client.tin,
-  addressLine1: client.addressLine1,
-  addressLine2: client.addressLine2,
-  city: client.city,
-  postcode: client.postcode,
-  state: client.state,
-  country: client.country,
-  email: client.email,
-  phone: client.phone,
-  note: client.note,
+  ...mapClientToUpdate(client),
 });
 
-const mapClientToUpdate = (client: Client): Prisma.ClientUpdateInput => ({
+const mapClientToUpdate = (client: Client) => ({
   name: client.name,
   tin: client.tin,
   addressLine1: client.addressLine1,
@@ -479,3 +458,34 @@ const mapClientToUpdate = (client: Client): Prisma.ClientUpdateInput => ({
 });
 
 export type InvoiceRepository = ReturnType<typeof createInvoiceRepository>;
+
+function invoiceFields(invoice: Invoice) {
+  return {
+    invoiceNo: invoice.invoiceNo,
+    status: STATUS_TO_PRISMA[invoice.status],
+    issueDate: new Date(invoice.issueDate),
+    dueDate: new Date(invoice.dueDate),
+    currency: invoice.currency,
+    paymentTermDays: invoice.paymentTermDays,
+    notes: invoice.notes,
+    subtotal: invoice.totals.subtotal,
+    totalDiscount: invoice.totals.totalDiscount,
+    sstAmount: invoice.totals.sstAmount,
+    grandTotal: invoice.totals.grandTotal,
+    amountInWords: invoice.totals.amountInWords,
+  };
+}
+function lineRows(invoice: Invoice) {
+  return invoice.lineItems.map((item, index) => ({
+    id: item.id,
+    description: item.description,
+    quantity: item.quantity,
+    unitPrice: item.unitPrice,
+    discount: item.discount,
+    sstRate: item.sstRate,
+    subtotal: item.subtotal,
+    sstAmount: item.sstAmount,
+    total: item.total,
+    position: index,
+  }));
+}

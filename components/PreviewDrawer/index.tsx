@@ -1,76 +1,54 @@
 'use client';
 
+import { useRef } from 'react';
 import { Eye, X } from 'lucide-react';
-
 import { cn } from '@/lib/cn';
-
-import { DRAWER_TRANSITION_MS } from './_config';
 import { usePreviewDrawer } from './_hooks';
 import type { PreviewDrawerProps } from './type';
 
-const PreviewDrawer = ({ className, children }: PreviewDrawerProps): JSX.Element => {
-  const { isOpen, isDesktop, open, close } = usePreviewDrawer();
-
-  /* Desktop: render inline, no drawer chrome. */
-  if (isDesktop) {
-    return <div className={cn('ibi-preview-drawer--inline', className)}>{children}</div>;
-  }
-
+export default function PreviewDrawer({ className, children }: PreviewDrawerProps) {
+  const { isDesktop, open, close } = usePreviewDrawer();
+  const dialog = useRef<HTMLDialogElement>(null);
+  if (isDesktop) return <div className={cn('min-w-0', className)}>{children}</div>;
   return (
     <>
-      {/* Floating trigger — 44×44 minimum tap target */}
       <button
         type="button"
         aria-label="Open preview"
-        onClick={open}
-        className="ibi-preview-drawer__trigger fixed bottom-20 right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-ibi-gradient-primary text-white shadow-ibi-cta transition-all duration-500 ease-ibi-emphasized hover:-translate-y-0.5 hover:shadow-ibi-cta-hover active:scale-95"
+        onClick={() => {
+          dialog.current?.showModal();
+          open();
+        }}
+        className="fixed bottom-4 right-4 z-40 flex h-11 items-center gap-2 rounded-full bg-ibi-primary-deep px-4 text-sm font-bold text-white shadow-ibi-paper"
       >
-        <Eye className="h-5 w-5" aria-hidden="true" />
+        <Eye size={16} />
+        Preview
       </button>
-
-      {/* Backdrop */}
-      <div
-        aria-hidden="true"
-        onClick={close}
-        className={cn(
-          'ibi-preview-drawer__backdrop fixed inset-0 z-50 bg-ibi-ink-black/30 backdrop-blur-sm transition-opacity',
-          isOpen
-            ? 'pointer-events-auto opacity-100'
-            : 'pointer-events-none opacity-0',
-        )}
-        style={{ transitionDuration: `${DRAWER_TRANSITION_MS}ms` }}
-      />
-
-      {/* Drawer panel — slides from right */}
-      <aside
-        role="dialog"
+      <dialog
         aria-label="Invoice preview"
-        aria-modal="true"
+        ref={dialog}
+        onClose={close}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) dialog.current?.close();
+        }}
         className={cn(
-          'ibi-preview-drawer fixed inset-y-0 right-0 z-50 flex w-[min(85vw,480px)] flex-col bg-ibi-bg-white shadow-ibi-paper transition-transform',
-          isOpen ? 'translate-x-0' : 'translate-x-full',
+          'fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-dvh w-full max-w-[520px] bg-ibi-bg-soft text-ibi-ink-black backdrop:bg-ibi-ink-black/40 open:flex open:flex-col',
           className,
         )}
-        style={{
-          transitionDuration: `${DRAWER_TRANSITION_MS}ms`,
-          transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
-        }}
       >
-        <header className="flex h-14 shrink-0 items-center justify-between border-b border-ibi-line px-5">
-          <span className="text-eyebrow uppercase text-ibi-ink-muted">Preview</span>
+        <header className="flex h-16 shrink-0 items-center justify-between border-b border-ibi-line bg-white px-5 font-bold">
+          Preview
           <button
             type="button"
             aria-label="Close preview"
-            onClick={close}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-ibi-ink-muted transition-colors duration-300 hover:bg-ibi-bg-soft hover:text-ibi-ink-black"
+            onClick={() => dialog.current?.close()}
+            className="grid h-11 w-11 place-items-center rounded-full hover:bg-ibi-bg-tint"
           >
-            <X className="h-5 w-5" />
+            <X size={20} />
           </button>
         </header>
-        <div className="flex-1 overflow-y-auto overscroll-contain p-5">{children}</div>
-      </aside>
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4">{children}</div>
+      </dialog>
     </>
   );
-};
-
-export default PreviewDrawer;
+}

@@ -1,8 +1,7 @@
 /**
  * In-memory mock database — active whenever `DATABASE_URL` is empty.
  *
- * Keeps just enough shape to unblock the UI layer. Production persistence is
- * delivered in Phase 3 via real Prisma + PostgreSQL.
+ * Keeps just enough shape to unblock the UI layer. Only use with synthetic data in local development.
  */
 
 import type { Invoice } from '@/types/invoice';
@@ -151,7 +150,9 @@ const seed: Invoice[] = [
 /* Very small in-memory store                                                  */
 /* -------------------------------------------------------------------------- */
 
-const invoices: Map<string, Invoice> = new Map(seed.map((invoice) => [invoice.id, invoice]));
+// Development routes may be compiled into separate modules within one process.
+const local = globalThis as typeof globalThis & { ibiDemoInvoices?: Map<string, Invoice> };
+const invoices = (local.ibiDemoInvoices ??= new Map(seed.map((invoice) => [invoice.id, invoice])));
 
 export const mockDb = {
   invoices: {

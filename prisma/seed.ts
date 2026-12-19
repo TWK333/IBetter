@@ -13,11 +13,19 @@ const prisma = new PrismaClient();
 const main = async (): Promise<void> => {
   console.log('[seed] Seeding database…');
 
+  const userId = 'user_seed_ibetter';
+  await prisma.user.upsert({
+    where: { id: userId },
+    update: {},
+    create: { id: userId, name: 'IBetter Studio', email: 'studio@example.invalid' },
+  });
+
   // ---------- Company -------------------------------------------------------
   const company = await prisma.company.upsert({
-    where: { ssmRegistrationNo: '202401001234' },
+    where: { userId_ssmRegistrationNo: { userId, ssmRegistrationNo: '202401001234' } },
     update: {},
     create: {
+      userId,
       id: 'cmp_seed_ibetter',
       name: 'Ibetter Studio Sdn Bhd',
       ssmRegistrationNo: '202401001234',
@@ -39,9 +47,10 @@ const main = async (): Promise<void> => {
 
   // ---------- Clients -------------------------------------------------------
   const clientAlpha = await prisma.client.upsert({
-    where: { id: 'clt_seed_aurora' },
+    where: { userId, id: 'clt_seed_aurora' },
     update: {},
     create: {
+      userId,
       id: 'clt_seed_aurora',
       name: 'Aurora Retail Sdn Bhd',
       tin: 'C87654321098',
@@ -57,9 +66,10 @@ const main = async (): Promise<void> => {
   });
 
   const clientBeta = await prisma.client.upsert({
-    where: { id: 'clt_seed_merak' },
+    where: { userId, id: 'clt_seed_merak' },
     update: {},
     create: {
+      userId,
       id: 'clt_seed_merak',
       name: 'Merak Coffee Roasters',
       addressLine1: '12, Jalan Pandan Perdana 3/2',
@@ -75,9 +85,10 @@ const main = async (): Promise<void> => {
 
   // ---------- Invoices ------------------------------------------------------
   await prisma.invoice.upsert({
-    where: { invoiceNo: 'INV-2026-0001' },
+    where: { userId_invoiceNo: { userId, invoiceNo: 'INV-2026-0001' } },
     update: {},
     create: {
+      userId,
       id: 'inv_seed_001',
       invoiceNo: 'INV-2026-0001',
       status: 'PAID',
@@ -113,9 +124,10 @@ const main = async (): Promise<void> => {
   });
 
   await prisma.invoice.upsert({
-    where: { invoiceNo: 'INV-2026-0002' },
+    where: { userId_invoiceNo: { userId, invoiceNo: 'INV-2026-0002' } },
     update: {},
     create: {
+      userId,
       id: 'inv_seed_002',
       invoiceNo: 'INV-2026-0002',
       status: 'SENT',

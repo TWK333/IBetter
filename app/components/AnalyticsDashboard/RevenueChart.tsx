@@ -26,7 +26,7 @@ const RevenueChart = ({ data, className }: RevenueChartProps): JSX.Element => {
   return (
     <article
       className={cn(
-        'ibi-card ibi-revenue-chart rounded-[20px] border border-ibi-line bg-ibi-bg-white p-5 shadow-ibi-card sm:rounded-3xl sm:p-7',
+        'ibi-card ibi-revenue-chart rounded-2xl border border-ibi-line bg-ibi-bg-white p-5 shadow-ibi-card sm:rounded-3xl sm:p-7',
         className,
       )}
     >
@@ -37,7 +37,7 @@ const RevenueChart = ({ data, className }: RevenueChartProps): JSX.Element => {
         </h3>
       </header>
       <div style={{ width: '100%', height: CHART_HEIGHT }}>
-        <ResponsiveContainer>
+        <ResponsiveContainer initialDimension={{ width: 320, height: CHART_HEIGHT }}>
           <BarChart data={chartData} barCategoryGap="20%">
             <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.line} vertical={false} />
             <XAxis
@@ -55,19 +55,19 @@ const RevenueChart = ({ data, className }: RevenueChartProps): JSX.Element => {
               }
             />
             <Tooltip
+              cursor={{ fill: 'var(--ibi-color-bg-soft)' }}
+              itemStyle={{ color: 'var(--ibi-color-ink-black)' }}
               contentStyle={{
                 background: '#fff',
                 borderRadius: 12,
                 border: `1px solid ${CHART_COLORS.line}`,
                 fontSize: 12,
               }}
-              formatter={(value): string => `RM ${Number(value).toLocaleString('en-MY', { minimumFractionDigits: 2 })}`}
+              formatter={(value): string =>
+                `RM ${Number(value).toLocaleString('en-MY', { minimumFractionDigits: 2 })}`
+              }
             />
-            <Legend
-              iconType="circle"
-              iconSize={8}
-              wrapperStyle={{ fontSize: 11, paddingTop: 8 }}
-            />
+            <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11, paddingTop: 8 }} />
             <Bar dataKey="issued" name="Issued" fill={CHART_COLORS.issued} radius={[4, 4, 0, 0]} />
             <Bar dataKey="paid" name="Paid" fill={CHART_COLORS.paid} radius={[4, 4, 0, 0]} />
           </BarChart>

@@ -70,21 +70,24 @@ export const useConversationFlow = (): UseConversationFlow => {
 
   const rewind = useCallback((): void => {
     rewindConversation();
+    setStage(CONVERSATION_QUESTIONS[cursor - 1]?.stage ?? 'seller');
     trackClick(BUTTON_IDS.GENERATOR_BACK);
-  }, [rewindConversation, trackClick]);
+  }, [rewindConversation, trackClick, setStage, cursor]);
 
   const skip = useCallback((): void => {
     if (!current?.skippable) return;
     advanceConversation();
+    setStage(CONVERSATION_QUESTIONS[cursor + 1]?.stage ?? 'review');
     trackClick(BUTTON_IDS.GENERATOR_SKIP, { questionId: current.id });
-  }, [advanceConversation, current, trackClick]);
+  }, [advanceConversation, current, trackClick, setStage, cursor]);
 
   const goTo = useCallback(
     (index: number): void => {
       if (index < 0 || index >= CONVERSATION_QUESTIONS.length) return;
       setConversationStep(index);
+      setStage(CONVERSATION_QUESTIONS[index].stage);
     },
-    [setConversationStep],
+    [setConversationStep, setStage],
   );
 
   return {

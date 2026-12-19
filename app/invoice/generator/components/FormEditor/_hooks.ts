@@ -33,14 +33,15 @@ const draftToForm = (draft: InvoiceDraft): FormValues => ({
   invoiceNo: draft.invoiceNo ?? '',
   issueDate: draft.issueDate ?? toIsoDate(new Date()) ?? '',
   dueDate:
-    draft.dueDate ?? toIsoDate(computeDueDate(new Date(), draft.paymentTermDays ?? 30)) ?? '',
+    draft.dueDate ??
+    toIsoDate(computeDueDate(draft.issueDate ?? new Date(), draft.paymentTermDays ?? 30)) ??
+    '',
   paymentTermDays: draft.paymentTermDays ?? 30,
   notes: draft.notes ?? '',
 });
 
 const formToDraftPatch = (values: FormValues, draft: InvoiceDraft): InvoiceDraft => ({
-  ...draft,
-  invoiceNo: values.invoiceNo || draft.invoiceNo,
+  invoiceNo: values.invoiceNo || undefined,
   issueDate: values.issueDate,
   dueDate: values.dueDate,
   paymentTermDays: values.paymentTermDays,
@@ -111,6 +112,13 @@ export const useFormEditor = (): UseFormEditorResult => {
 
   const onBlurPersist = useCallback((): void => {
     const values = form.getValues();
+    const previousIssue = draft.issueDate ?? toIsoDate(new Date());
+    const previousDue = toIsoDate(computeDueDate(previousIssue, draft.paymentTermDays ?? 30));
+    if (values.dueDate === previousDue) {
+      values.dueDate =
+        toIsoDate(computeDueDate(values.issueDate, values.paymentTermDays)) ?? values.dueDate;
+      form.setValue('dueDate', values.dueDate);
+    }
     patchDraft(formToDraftPatch(values, draft));
   }, [draft, form, patchDraft]);
 

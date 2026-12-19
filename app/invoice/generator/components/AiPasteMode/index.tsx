@@ -40,7 +40,7 @@ const AiPasteMode = ({ className, onDismiss }: AiPasteModeProps): JSX.Element =>
   return (
     <section
       className={cn(
-        'ibi-ai-paste rounded-[20px] border border-ibi-line bg-ibi-bg-white p-5 shadow-ibi-card sm:rounded-[28px] sm:p-8',
+        'ibi-ai-paste rounded-2xl border border-ibi-line bg-ibi-bg-white p-5 shadow-ibi-card sm:rounded-2xl sm:p-8',
         className,
       )}
     >

@@ -1,239 +1,78 @@
 # IBetter
 
-> **Invoices, refined.** — a Malaysian invoice studio built on Next.js 14.
+IBetter is a Malaysian invoicing workspace built with Next.js, TypeScript and PostgreSQL. Enter an invoice through guided questions or the form, check the preview, then save it or download a PDF, Word or Excel file. The library supports search, status filters and batch downloads.
 
-IBetter lets an operator draft a Malaysian invoice in minutes through a guided
-conversation (or a classic form, your call), preview the finished document
-live, and export a print-ready PDF. Word and Excel are queued for Phase 2.
+## Development
 
----
+Use Node.js 20 and npm. Install the locked dependencies and generate the Prisma client.
 
-## Quick start
-
-```bash
-# 1. install
-npm install
-
-# 2. environment (optional for MVP — mock DB works out of the box)
-cp .env.example .env.local
-
-# 3. prisma client generation (harmless if no DB is configured)
+```sh
+npm ci
 npm run prisma:generate
-
-# 4. dev server
-npm run dev
-# → http://localhost:3000
 ```
 
-## Scripts
+For a fresh checkout, copy `.env.example` to `.env.local`. Preserve existing environment files. Set `AUTH_SECRET` to a unique value generated with `openssl rand -base64 32`. Set `AUTH_URL` to the application origin.
 
-| Script                   | What it does                                            |
-| ------------------------ | ------------------------------------------------------- |
-| `npm run dev`            | Next.js dev server                                      |
-| `npm run build`          | Production build                                        |
-| `npm start`              | Serve the production build                              |
-| `npm run lint`           | `next lint` (ESLint + Prettier + next/core-web-vitals)  |
-| `npm run lint:fix`       | Auto-fix lint & format violations                       |
-| `npm run type-check`     | `tsc --noEmit`                                          |
-| `npm run format`         | Prettier on all files                                   |
-| `npm run prisma:generate`| Generate the Prisma client                              |
-| `npm run prisma:migrate` | Run dev migrations (requires `DATABASE_URL`)            |
+- For a local demo, explicitly leave `DATABASE_URL` empty and run `npm run dev`. All demo credentials share one in-memory account. Use synthetic data only.
+- For persistent accounts, supply a PostgreSQL `DATABASE_URL` to both Prisma and Next.js. Prisma CLI reads `.env` or exported shell variables. Next.js also reads `.env.local`. Make sure they point to the same database. Run `npx prisma migrate deploy`, start `npm run dev`, and create an account at [/register](http://localhost:3000/register).
+- Google sign-in uses `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Text and photo extraction use `OPENAI_API_KEY`. These are optional for manual entry.
+- The optional seed creates an isolated fixture user with no password. Newly registered users start with an empty library.
 
-## Tech stack
+## Upgrade notes
 
-| Layer      | Choice                                                                     |
-| ---------- | -------------------------------------------------------------------------- |
-| Framework  | Next.js 14 App Router · React 18 · TypeScript 5                            |
-| Styling    | Tailwind CSS 3 · CSS variables · component-scoped `ibi-` prefix            |
-| State      | Zustand (with `persist` to `__ibi_*__` localStorage namespace)             |
-| Forms      | React Hook Form + Zod (shared validator module)                            |
-| Data       | Prisma (schema defined, DB deferred) · in-memory mock fallback             |
-| PDF        | `@react-pdf/renderer` (Phase 1) · `docx` / `exceljs` (Phase 2, planned)    |
-| UI atoms   | `lucide-react` · `framer-motion` · `clsx` + `tailwind-merge` · `decimal.js`|
-| Hosting    | Vercel (Next-native · API routes as Serverless)                            |
+Back up your database and review the migration history before deploying. The migration in `prisma/migrations/20261215000100_scope_invoice_keys` scopes SSM registration, company TIN and invoice number uniqueness to the account. It also indexes invoice order by account, issue date and ID. Run `npx prisma migrate deploy` against the target before starting the updated application. A database still on the original pre-auth schema with existing invoices needs an ownership backfill before the older required-user migration.
 
-## Directory map
+An unavailable configured database now surfaces an error. Only an empty development connection string selects the demo. Production requires PostgreSQL. The Compose stack runs migrations on startup and expects `AUTH_SECRET` in the shell or Compose environment. The bundled database credentials are for local testing.
 
-```
-IBetter/
-├── app/
-│   ├── page.tsx                  # Dashboard
-│   ├── layout.tsx                # Root layout (fonts, TopNav, ToastHost)
-│   ├── globals.css               # Tokens, typography, utilities
-│   ├── not-found.tsx             # 404
-│   ├── error.tsx                 # Error boundary
-│   ├── invoices/
-│   │   ├── page.tsx              # List page
-│   │   └── components/
-│   │       ├── InvoiceListTable/
-│   │       ├── InvoiceStatusBadge/
-│   │       └── ListFilters/
-│   ├── invoice/generator/
-│   │   ├── page.tsx              # Generator entry (conversation / form + preview + export)
-│   │   ├── layout.tsx
-│   │   └── components/
-│   │       ├── ProgressRail/
-│   │       ├── ModeSwitcher/
-│   │       ├── ConversationFlow/
-│   │       ├── FormEditor/
-│   │       ├── LineItemsEditor/
-│   │       ├── InvoicePreview/
-│   │       └── ExportToolbar/
-│   └── api/
-│       ├── health/route.ts
-│       └── invoices/
-│           ├── route.ts          # GET / POST
-│           ├── [id]/route.ts     # GET / PUT / DELETE
-│           └── [id]/export/route.ts
-├── components/                   # Shared UI (Button, Input, Select, Card,
-│                                 #           EmptyState, Skeleton, Toast, TopNav)
-├── lib/
-│   ├── analytics/                # pageIds, buttonIds, useAnalytics
-│   ├── api/response.ts           # ok / fail / failFromZod / safeJson
-│   ├── cn.ts                     # className merger
-│   ├── constants/                # app + Malaysia
-│   ├── db/                       # Prisma singleton + mock fallback
-│   ├── exporters/                # strategy registry + pdf / word / excel
-│   ├── formatters/               # currency (MYR) · date · amount-in-words
-│   ├── invoice/                  # computeTotals · seedFromDraft
-│   ├── logger.ts
-│   ├── storage/                  # __ibi_*__ typed, SSR-safe accessor
-│   └── validators/invoice.ts     # Zod schemas (shared client + server)
-├── prisma/schema.prisma          # Schema-only; real DB lands in Phase 3
-├── public/                       # Static assets (kebab-case)
-├── services/invoiceService.ts    # Client-side API wrapper
-├── stores/                       # Zustand — draft + ui prefs
-├── types/                        # Global TS types (invoice / api / global)
-├── progress/                     # Roadmap & non-MVP phase documents
-├── prompts/                      # Original product prompt
-└── skills/                       # Design skill reference
+The editor stores unsaved new invoices under `__ibi_draft_invoice:<userId>__` in the browser. The original unscoped key is left untouched because it has no owner information. Save any older unfinished work before upgrading. A saved invoice opens from the server. Use **Save invoice** to persist changes before leaving it. Downloading also saves the invoice.
+
+## Maintaining the app
+
+| Concern                     | Where to change it                                                                                                                                                                                     |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Sessions and account access | `middleware.ts` checks the JWT. `lib/auth` handles sign-in. `lib/db/index.ts` supplies the current account to repositories on each operation.                                                          |
+| Library and reports         | `lib/db/repository.ts` selects summaries for lists. The library pages 20 records at a time and calculates count and value across the entire filter. Analytics still processes one summary per invoice. |
+| Invoice math                | `lib/invoice/computeTotals.ts` rounds net amounts and SST to sen before adding. The server recomputes totals. Keep Excel formulas and the workbook test aligned.                                       |
+| Reporting                   | `lib/analytics-metrics` counts sent, overdue and paid invoices as issued. Paid figures group by issue date. The library includes all statuses, including drafts and cancellations.                     |
+| Editing                     | `app/invoice/generator/page.tsx` resolves the account and invoice. `Editor.tsx` and `stores/useInvoiceDraftStore.ts` manage the live draft.                                                            |
+| Visual design               | `lib/palette.ts` supplies Tailwind, CSS variables, PDF and Office colors. `app/layout.tsx` loads local Manrope and DM Sans. `public/penang.svg` is the original shopfront illustration.                |
+| Downloads                   | `lib/exporters` contains the renderer registry and ZIP assembly. A batch can contain up to 50 invoices.                                                                                                |
+
+## Verification
+
+```sh
+npm test
+npm run type-check
+npm run lint
+npm run build
 ```
 
----
+For the repository tests, point `TEST_DATABASE_URL` at a disposable PostgreSQL database. The tests create and remove two accounts and their fixtures.
 
-## Coding conventions (enforced via ESLint)
-
-| Area              | Rule                                                                     |
-| ----------------- | ------------------------------------------------------------------------ |
-| Components & dirs | `PascalCase` — e.g. `InvoiceTable/`                                      |
-| Hooks / vars / fn | `camelCase` — e.g. `useInvoiceData`                                      |
-| Constants         | `UPPER_SNAKE_CASE`                                                       |
-| Assets            | `kebab-case` — e.g. `logo-placeholder.svg`                               |
-| Line ending       | Semicolon **required**                                                   |
-| Max file size     | **≤ 500 lines** per file                                                 |
-| Class prefix      | All components expose `className`; class names start with `ibi-`         |
-| Page container    | Page root must carry `${page}-container` (e.g. `dashboard-container`)    |
-| Fonts             | Injected only in `app/layout.tsx` via `next/font` — never per-component. |
-| Errors            | No `try/catch` in product code; use `console.error` / `logger.error`.    |
-
-### Component five-piece suite
-
-Every feature module directory must contain:
-
-```
-ComponentName/
-├── index.tsx       # UI skeleton
-├── _hooks.ts       # state, effects, API
-├── _util.ts        # pure helpers
-├── _config.ts      # static config, analytics IDs
-└── type.d.ts       # TS types
+```sh
+DATABASE_URL="$TEST_DATABASE_URL" npx prisma migrate deploy
+npm run test:db
 ```
 
-`_hooks.ts` / `_util.ts` are optional when the component is trivial, but the
-naming is always reserved.
-
----
+For a browser smoke test, register a new account, create a discounted invoice, set its status to Sent and save. Reopen it, download each format, and confirm one row remains. Check mobile preview, filtering, and that another account cannot open that invoice.
 
 ## Analytics — 1-3-2 scheme (IBetter system tier = `11`)
 
 Centralised in `lib/analytics/pageIds.ts`.
 
-| Page                              | pageId   |
-| --------------------------------- | -------- |
-| Dashboard                         | 1100101  |
-| Invoice List                      | 1100201  |
-| InvoiceGenerator · Conversation   | 1100301  |
-| InvoiceGenerator · Form           | 1100302  |
-| Invoice Preview & Export          | 1100401  |
-| Not Found                         | 1109901  |
-| Error Boundary                    | 1109902  |
+| Page                            | pageId  |
+| ------------------------------- | ------- |
+| Dashboard                       | 1100101 |
+| Invoice List                    | 1100201 |
+| InvoiceGenerator · Conversation | 1100301 |
+| InvoiceGenerator · Form         | 1100302 |
+| Invoice Preview & Export        | 1100401 |
+| Not Found                       | 1109901 |
+| Error Boundary                  | 1109902 |
 
 `buttonId = pageId + 3-digit sequence` (e.g. `1100301001`).
 
-Selected button ids baked in today:
-
-| ButtonId     | Action                                |
-| ------------ | ------------------------------------- |
-| `1100101001` | TopNav · Dashboard                    |
-| `1100101002` | TopNav · Invoices                     |
-| `1100101003` | TopNav · New                          |
-| `1100101099` | TopNav CTA · New invoice              |
-| `1100101100` | Dashboard Hero · Start a new invoice  |
-| `1100101101` | Dashboard Quick action · New invoice  |
-| `1100201010` | List · Filter status                  |
-| `1100201020` | List · New invoice                    |
-| `1100301001` | Generator · Conversation mode         |
-| `1100302001` | Generator · Form mode                 |
-| `1100301010` | Generator · Next                      |
-| `1100301011` | Generator · Back                      |
-| `1100301012` | Generator · Skip                      |
-| `1100401001` | Export · PDF                          |
-| `1100401002` | Export · Word (Coming soon)           |
-| `1100401003` | Export · Excel (Coming soon)          |
-
-Every `click` is dispatched through `window.dispatchEvent(new CustomEvent('ibi:analytics', ...))`,
-so a real analytics SDK can subscribe without changes to product code. Toggle
-the pipeline via `NEXT_PUBLIC_ANALYTICS_ENABLED=true` in `.env.local`.
-
----
-
-## Storage namespace
-
-LocalStorage / SessionStorage keys must follow `__ibi_<key>__`, e.g.
-`__ibi_draft_invoice__`. All reads/writes must go through
-`lib/storage/index.ts` — it handles JSON serialisation, optional TTL and SSR.
-
-Current keys:
-
-| Key                                | Purpose                         |
-| ---------------------------------- | ------------------------------- |
-| `__ibi_draft_invoice__`            | Zustand draft state persistence |
-| `__ibi_user_pref__`                | Invoice list view preference    |
-
----
-
-## Roadmap (non-MVP phases)
-
-All post-MVP work lives under [`progress/`](./progress/README.md):
-
-- Phase 2 · Word / Excel exporters
-- Phase 3 · PostgreSQL + Prisma migrations
-- Phase 4 · Auth & multi-tenant
-- Phase 5 · LHDN e-Invoice compliance
-- Phase 6 · Mobile / tablet responsive
-- Phase 7 · AI-assisted entry (OCR, NLP)
-- Phase 8 · Analytics dashboard
-- `backlog.md` · Unranked ideas
-
----
-
-## Smoke testing the MVP
-
-```bash
-npm run build && npm start &
-
-# Health
-curl http://localhost:3000/api/health
-
-# PDF export (works against the seeded invoices)
-curl -o invoice.pdf 'http://localhost:3000/api/invoices/inv_seed_002/export?format=pdf'
-file invoice.pdf  # → PDF document, version 1.3
-
-# Word / Excel return 501 with a friendly message today
-curl -i 'http://localhost:3000/api/invoices/inv_seed_002/export?format=word'
-```
-
----
+Enable browser tracking with `NEXT_PUBLIC_ANALYTICS_ENABLED=true`. See `lib/analytics` for the event and button IDs.
 
 ## License
 

@@ -11,10 +11,10 @@ const ModeSwitcher = ({ className }: ModeSwitcherProps): JSX.Element => {
 
   return (
     <div
-      role="tablist"
+      role="group"
       aria-label="Generator mode"
       className={cn(
-        'ibi-mode-switcher relative grid w-full grid-cols-2 gap-1 rounded-full border border-ibi-line bg-ibi-bg-white p-1 shadow-[0_1px_0_rgba(15,23,42,0.02)] sm:w-auto',
+        'ibi-mode-switcher relative grid w-full grid-cols-2 gap-1 rounded-xl border border-ibi-line bg-ibi-bg-white p-1 shadow-[0_1px_0_rgba(15,23,42,0.02)] sm:w-auto',
         className,
       )}
     >
@@ -24,30 +24,15 @@ const ModeSwitcher = ({ className }: ModeSwitcherProps): JSX.Element => {
           <button
             key={option.value}
             type="button"
-            role="tab"
-            aria-selected={isActive}
+            aria-pressed={isActive}
             data-button-id={option.buttonId}
             onClick={() => switchTo(option.value, option.buttonId)}
             className={cn(
-              'ibi-mode-switcher__option relative z-10 flex min-h-[44px] flex-col items-start gap-0.5 rounded-full px-5 py-2.5 text-left transition-colors duration-500 ease-ibi-emphasized',
-              isActive ? 'text-white' : 'text-ibi-ink-gray hover:text-ibi-ink-black',
+              'ibi-mode-switcher__option relative z-10 flex min-h-[44px] flex-col items-center gap-0.5 rounded-xl px-5 py-2.5 text-left transition-colors duration-500 ease-ibi-emphasized',
+              isActive ? 'bg-ibi-primary text-white' : 'text-ibi-ink-gray hover:text-ibi-ink-black',
             )}
           >
-            {isActive ? (
-              <span
-                aria-hidden="true"
-                className="ibi-mode-switcher__indicator absolute inset-0 -z-10 rounded-full bg-ibi-gradient-primary shadow-ibi-cta"
-              />
-            ) : null}
-            <span className="font-serif text-sm font-semibold leading-none">{option.label}</span>
-            <span
-              className={cn(
-                'text-[11px] leading-tight',
-                isActive ? 'text-white/85' : 'text-ibi-ink-muted',
-              )}
-            >
-              {option.hint}
-            </span>
+            <span className="my-auto text-sm font-semibold">{option.label}</span>
           </button>
         );
       })}

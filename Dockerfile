@@ -6,8 +6,8 @@
 # =============================================================================
 
 # ---- Stage 0: Base ----------------------------------------------------------
-FROM node:18-alpine AS base
-RUN apk add --no-cache libc6-compat
+FROM node:20-alpine AS base
+RUN apk add --no-cache libc6-compat openssl
 WORKDIR /app
 
 # ---- Stage 1: Dependencies --------------------------------------------------
@@ -53,9 +53,8 @@ COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
 
-# Copy seed script + tsx for optional seeding
-COPY --from=deps /app/node_modules/tsx ./node_modules/tsx
-COPY --from=deps /app/node_modules/esbuild ./node_modules/esbuild
+# Run the same locked Prisma CLI used to generate the client.
+COPY --from=deps /app/node_modules/prisma ./node_modules/prisma
 
 # Entrypoint script
 COPY docker-entrypoint.sh ./

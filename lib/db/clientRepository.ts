@@ -10,10 +10,14 @@ export interface ClientRepository {
   search(query: string, limit: number): Promise<Client[]>;
 }
 
-export const createClientRepository = (prisma: PrismaClient): ClientRepository => ({
+export const createClientRepository = (
+  prisma: PrismaClient,
+  owner: () => Promise<string>,
+): ClientRepository => ({
   async search(query: string, limit: number): Promise<Client[]> {
     const rows = await prisma.client.findMany({
       where: {
+        userId: await owner(),
         name: {
           contains: query,
           mode: 'insensitive',

@@ -2,11 +2,7 @@ import type { NextRequest } from 'next/server';
 import { generateObject } from 'ai';
 
 import { API_ERROR_CODES, fail } from '@/lib/api/response';
-import {
-  openai,
-  AI_OCR_MODEL,
-  aiExtractedInvoiceSchema,
-} from '@/lib/ai';
+import { openai, AI_OCR_MODEL, aiExtractedInvoiceSchema } from '@/lib/ai';
 import { AI_OCR_MAX_BYTES, AI_OCR_ACCEPTED_TYPES } from '@/lib/ai/config';
 import { logger } from '@/lib/logger';
 

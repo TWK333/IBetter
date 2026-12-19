@@ -1,11 +1,11 @@
 import type { ButtonSize, ButtonVariant } from './type';
 
 export const BUTTON_BASE_CLASS =
-  'ibi-button relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-all duration-500 ease-ibi-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ibi-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-ibi-bg-white disabled:cursor-not-allowed disabled:opacity-50';
+  'ibi-button relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl font-semibold transition-all duration-200 ease-ibi-emphasized  focus-visible:ring-2 focus-visible:ring-ibi-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-ibi-bg-white disabled:cursor-not-allowed disabled:opacity-50';
 
 export const BUTTON_VARIANT_CLASS: Readonly<Record<ButtonVariant, string>> = {
   primary:
-    'bg-ibi-gradient-primary text-white shadow-ibi-cta hover:-translate-y-[1px] hover:bg-ibi-gradient-primary-hover hover:shadow-ibi-cta-hover',
+    'bg-ibi-primary text-white shadow-ibi-cta hover:-translate-y-[1px] hover:bg-ibi-primary-deep hover:shadow-ibi-cta-hover',
   ghost:
     'border border-ibi-line bg-ibi-bg-white text-ibi-ink-black hover:border-ibi-primary hover:text-ibi-primary-deep hover:shadow-ibi-card',
   link: 'ibi-underline-reveal !rounded-none bg-transparent px-0 py-0 font-medium text-ibi-ink-black shadow-none',

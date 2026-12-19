@@ -30,7 +30,7 @@ const InvoiceListTable = ({
         action={
           <Link
             href="/invoice/generator"
-            className="inline-flex items-center gap-2 rounded-full bg-ibi-gradient-primary px-5 py-2.5 text-sm font-semibold text-white shadow-ibi-cta transition-all duration-500 ease-ibi-emphasized hover:-translate-y-[1px] hover:bg-ibi-gradient-primary-hover hover:shadow-ibi-cta-hover"
+            className="inline-flex items-center gap-2 rounded-full bg-ibi-primary px-5 py-2.5 text-sm font-semibold text-white shadow-ibi-cta transition-all duration-500 ease-ibi-emphasized hover:-translate-y-[1px] hover:bg-ibi-primary-deep hover:shadow-ibi-cta-hover"
           >
             Start a new invoice
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -45,7 +45,7 @@ const InvoiceListTable = ({
   return (
     <section
       className={cn(
-        'ibi-invoice-list overflow-hidden rounded-[20px] border border-ibi-line bg-ibi-bg-white shadow-ibi-card sm:rounded-[28px]',
+        'ibi-invoice-list overflow-hidden rounded-2xl border border-ibi-line bg-ibi-bg-white shadow-ibi-card sm:rounded-2xl',
         className,
       )}
     >
@@ -148,7 +148,7 @@ const InvoiceListTable = ({
                 <tr
                   key={item.id}
                   className={cn(
-                    'ibi-invoice-list__row border-ibi-line/70 hover:bg-ibi-bg-soft/70 group relative border-b transition-colors duration-300',
+                    'ibi-invoice-list__row group relative border-b border-ibi-line/70 transition-colors duration-300 hover:bg-ibi-bg-soft/70',
                     isSelected && 'bg-ibi-bg-tint/40',
                   )}
                 >
@@ -166,7 +166,7 @@ const InvoiceListTable = ({
                   <td className="relative px-6 py-5">
                     <span
                       aria-hidden="true"
-                      className="absolute left-0 top-1/2 h-6 w-[2px] -translate-y-1/2 scale-y-0 bg-ibi-gradient-primary transition-transform duration-300 group-hover:scale-y-100"
+                      className="absolute left-0 top-1/2 h-6 w-[2px] -translate-y-1/2 scale-y-0 bg-ibi-primary transition-transform duration-300 group-hover:scale-y-100"
                     />
                     <Link
                       href={`/invoice/generator?id=${item.id}`}
@@ -174,9 +174,6 @@ const InvoiceListTable = ({
                     >
                       <span className="ibi-tabular font-serif text-base font-semibold text-ibi-ink-black">
                         {item.invoiceNo}
-                      </span>
-                      <span className="text-[11px] uppercase tracking-[0.2em] text-ibi-ink-muted">
-                        No. {item.invoiceNo.slice(-4)}
                       </span>
                     </Link>
                   </td>

@@ -91,12 +91,11 @@ const createAccessor = (backend: StorageBackend) => ({
 });
 
 const safeParse = <T>(raw: string): T | null => {
-  // `JSON.parse` throws on malformed input — upstream instruction forbids
-  // try/catch, so guard with a structural pre-check instead.
-  if (typeof raw !== 'string' || raw.length === 0) return null;
-  if (raw[0] !== '{' && raw[0] !== '[' && raw[0] !== '"') return null;
-  const result = JSON.parse(raw) as T;
-  return result;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
 };
 
 const safeStringify = (value: unknown): string | null => {

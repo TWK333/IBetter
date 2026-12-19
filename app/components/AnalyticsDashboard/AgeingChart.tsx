@@ -32,18 +32,18 @@ const AgeingChart = ({ data, className }: AgeingChartProps): JSX.Element => {
   return (
     <article
       className={cn(
-        'ibi-card ibi-ageing-chart rounded-[20px] border border-ibi-line bg-ibi-bg-white p-5 shadow-ibi-card sm:rounded-3xl sm:p-7',
+        'ibi-card ibi-ageing-chart rounded-2xl border border-ibi-line bg-ibi-bg-white p-5 shadow-ibi-card sm:rounded-3xl sm:p-7',
         className,
       )}
     >
       <header className="mb-5">
         <p className="text-eyebrow uppercase text-ibi-ink-muted">Receivables</p>
         <h3 className="mt-2 font-serif text-xl font-semibold text-ibi-ink-black sm:text-2xl">
-          AR ageing
+          Days past due
         </h3>
       </header>
       <div style={{ width: '100%', height: CHART_HEIGHT }}>
-        <ResponsiveContainer>
+        <ResponsiveContainer initialDimension={{ width: 320, height: CHART_HEIGHT }}>
           <BarChart data={chartData} barCategoryGap="30%">
             <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.line} vertical={false} />
             <XAxis
@@ -61,13 +61,17 @@ const AgeingChart = ({ data, className }: AgeingChartProps): JSX.Element => {
               }
             />
             <Tooltip
+              cursor={{ fill: 'var(--ibi-color-bg-soft)' }}
+              itemStyle={{ color: 'var(--ibi-color-ink-black)' }}
               contentStyle={{
                 background: '#fff',
                 borderRadius: 12,
                 border: `1px solid ${CHART_COLORS.line}`,
                 fontSize: 12,
               }}
-              formatter={(value): string => `RM ${Number(value).toLocaleString('en-MY', { minimumFractionDigits: 2 })}`}
+              formatter={(value): string =>
+                `RM ${Number(value).toLocaleString('en-MY', { minimumFractionDigits: 2 })}`
+              }
             />
             <Bar dataKey="amount" name="Outstanding" radius={[6, 6, 0, 0]}>
               {chartData.map((_, index) => (

@@ -1,10 +1,10 @@
 import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import type { Metadata } from 'next';
 
 import { fetchInvoices } from '@/lib/db/queries';
 import { formatMyr } from '@/lib/formatters/currency';
-import Decimal from 'decimal.js';
+import { DEFAULT_PAGE_SIZE } from '@/lib/constants/app';
 
 import ListFilters from './components/ListFilters';
 import { STATUS_CHIPS } from './components/ListFilters/_config';
@@ -25,64 +25,59 @@ interface InvoicesPageProps {
 const InvoicesPage = async ({ searchParams }: InvoicesPageProps): Promise<JSX.Element> => {
   const filters = parseInvoiceListFilters(searchParams);
 
-  // Fetch all invoices (for library size) and filtered set in parallel
-  const [{ items: allInvoices, total: librarySize }, { items: filtered }] = await Promise.all([
-    fetchInvoices(),
-    fetchInvoices({
-      status: filters.status as 'draft' | 'sent' | 'paid' | 'overdue' | 'cancelled' | undefined,
-      search: filters.search,
-    }),
-  ]);
-
-  const items = filtered.map(toListItem);
-
-  const totalValue = filtered.reduce(
-    (acc, invoice) => acc.plus(invoice.totals.grandTotal),
-    new Decimal(0),
+  const requested = Number(searchParams.page);
+  const page = Number.isInteger(requested) && requested > 0 && requested <= 1000000 ? requested : 1;
+  const pageHref = (target: number) => ({
+    pathname: '/invoices' as const,
+    query: { q: filters.search, status: filters.status, page: target },
+  });
+  const {
+    items: filtered,
+    total: librarySize,
+    matches,
+    value,
+  } = await fetchInvoices(
+    filters.status === 'all' ? undefined : filters.status,
+    filters.search,
+    page,
   );
+  const items = filtered.map(toListItem);
 
   return (
     <main className="invoices-container relative pb-24 pt-6 sm:pt-10">
       <section className="container">
-        <header className="ibi-invoices__header flex flex-col gap-4 sm:gap-6 md:flex-row md:items-end md:justify-between">
+        <header className="ibi-invoices__header flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-eyebrow uppercase text-ibi-ink-muted">Library</p>
-            <h1 className="mt-2 font-serif text-display-md font-semibold text-ibi-ink-black sm:mt-3">
-              Invoices, <span className="ibi-text-gradient">every one of them.</span>
-            </h1>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-ibi-ink-gray sm:mt-3">
-              Search, filter and pick up any invoice where you left off. Exports stay one click
-              away.
-            </p>
+            <h1 className="font-serif text-display-md font-bold">Invoices</h1>
           </div>
 
           <Link
             href="/invoice/generator"
             data-button-id="1100201020"
-            className="group inline-flex min-h-[44px] items-center gap-2 self-start rounded-full bg-ibi-gradient-primary px-5 py-2.5 text-sm font-semibold text-white shadow-ibi-cta transition-all duration-500 ease-ibi-emphasized hover:-translate-y-[1px] hover:bg-ibi-gradient-primary-hover hover:shadow-ibi-cta-hover md:self-end"
+            className="group inline-flex min-h-[44px] items-center gap-2 self-start rounded-xl bg-ibi-primary px-5 py-2.5 text-sm font-semibold text-white shadow-ibi-cta transition-all duration-500 ease-ibi-emphasized hover:-translate-y-[1px] hover:bg-ibi-primary-deep hover:shadow-ibi-cta-hover md:self-end"
           >
+            <Plus className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-[1px] group-hover:translate-x-[1px]" />
             New invoice
-            <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-[1px] group-hover:translate-x-[1px]" />
           </Link>
         </header>
 
         {/* Summary bar */}
-        <dl className="ibi-invoices__summary mt-6 grid gap-4 rounded-[20px] border border-ibi-line bg-ibi-bg-white p-5 shadow-ibi-card sm:mt-10 sm:rounded-[24px] sm:p-6 md:grid-cols-3">
+        <dl className="ibi-invoices__summary mt-6 grid grid-cols-[auto_1fr_auto] gap-4 rounded-2xl border border-ibi-line bg-ibi-bg-white p-5 shadow-ibi-card sm:p-6">
           <div>
-            <dt className="text-eyebrow uppercase text-ibi-ink-muted">Results</dt>
-            <dd className="ibi-tabular mt-2 font-serif text-2xl font-semibold text-ibi-ink-black sm:text-3xl">
-              {filtered.length}
+            <dt className="text-xs font-semibold text-ibi-ink-muted">Results</dt>
+            <dd className="ibi-tabular mt-2 break-words font-serif text-base font-semibold text-ibi-ink-black sm:text-3xl">
+              {matches}
             </dd>
           </div>
           <div>
-            <dt className="text-eyebrow uppercase text-ibi-ink-muted">Filtered value</dt>
-            <dd className="ibi-tabular mt-2 font-serif text-2xl font-semibold sm:text-3xl">
-              <span className="ibi-text-gradient">{formatMyr(totalValue.toFixed(2))}</span>
+            <dt className="text-xs font-semibold text-ibi-ink-muted">Value</dt>
+            <dd className="ibi-tabular mt-2 break-words font-serif text-base font-semibold sm:text-3xl">
+              <span className="text-ibi-primary">{formatMyr(value)}</span>
             </dd>
           </div>
           <div>
-            <dt className="text-eyebrow uppercase text-ibi-ink-muted">Library size</dt>
-            <dd className="ibi-tabular mt-2 font-serif text-2xl font-semibold text-ibi-ink-black sm:text-3xl">
+            <dt className="text-xs font-semibold text-ibi-ink-muted">All</dt>
+            <dd className="ibi-tabular mt-2 break-words font-serif text-base font-semibold text-ibi-ink-black sm:text-3xl">
               {librarySize}
             </dd>
           </div>
@@ -97,7 +92,36 @@ const InvoicesPage = async ({ searchParams }: InvoicesPageProps): Promise<JSX.El
         </div>
 
         <div className="ibi-invoices__table mt-6">
-          <InvoiceListWithSelect items={items} />
+          {!items.length && (librarySize > 0 || page > 1) ? (
+            <div className="rounded-2xl border border-ibi-line bg-white p-8 text-center">
+              <p>No invoices match this view.</p>
+              <Link className="mt-3 inline-block font-bold text-ibi-primary" href="/invoices">
+                Clear filters
+              </Link>
+            </div>
+          ) : (
+            <InvoiceListWithSelect key={JSON.stringify([filters, page])} items={items} />
+          )}
+          {matches > DEFAULT_PAGE_SIZE && (
+            <nav
+              aria-label="Invoice pages"
+              className="mt-5 flex items-center justify-center gap-6 text-sm"
+            >
+              {page > 1 && (
+                <Link className="font-bold text-ibi-primary" href={pageHref(page - 1)}>
+                  Previous
+                </Link>
+              )}
+              <span>
+                Page {page} of {Math.ceil(matches / DEFAULT_PAGE_SIZE)}
+              </span>
+              {page * DEFAULT_PAGE_SIZE < matches && (
+                <Link className="font-bold text-ibi-primary" href={pageHref(page + 1)}>
+                  Next
+                </Link>
+              )}
+            </nav>
+          )}
         </div>
       </section>
     </main>

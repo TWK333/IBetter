@@ -35,10 +35,10 @@ export const GET = async (request: NextRequest): Promise<Response> => {
     order = 'desc',
   } = parsed.data;
 
-  /* ----- Prisma path ----- */
+  const byCursor = !!cursor || take !== undefined;
   if (db.invoices) {
     const result = await db.invoices.list({
-      pagination: cursor ? { cursor, take: take ?? pageSize } : { page, pageSize },
+      pagination: byCursor ? { cursor, take: take ?? pageSize } : { page, pageSize },
       status,
       search,
       sort,
@@ -48,8 +48,8 @@ export const GET = async (request: NextRequest): Promise<Response> => {
     const payload: ListInvoicesResponse = {
       items: result.items,
       total: result.total,
-      page: cursor ? 1 : page,
-      pageSize: cursor ? (take ?? pageSize) : pageSize,
+      page: byCursor ? 1 : page,
+      pageSize: byCursor ? (take ?? pageSize) : pageSize,
       nextCursor: result.nextCursor,
     };
     return ok(payload);
@@ -88,15 +88,17 @@ export const GET = async (request: NextRequest): Promise<Response> => {
     }
   });
 
-  const start = (page - 1) * pageSize;
-  const items = sorted.slice(start, start + pageSize);
+  const size = byCursor ? (take ?? pageSize) : pageSize;
+  const index = cursor ? sorted.findIndex((item) => item.id === cursor) : -1;
+  const start = byCursor ? (cursor && index < 0 ? sorted.length : index + 1) : (page - 1) * size;
+  const items = sorted.slice(start, start + size);
 
   const payload: ListInvoicesResponse = {
     items,
     total: sorted.length,
-    page,
-    pageSize,
-    nextCursor: null,
+    page: byCursor ? 1 : page,
+    pageSize: size,
+    nextCursor: byCursor && start + size < sorted.length ? items[items.length - 1].id : null,
   };
   return ok(payload);
 };

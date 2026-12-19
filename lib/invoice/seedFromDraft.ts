@@ -76,11 +76,13 @@ export const buildInvoiceFromDraft = (draft: InvoiceDraft, options: BuildOptions
 
   const id = existing?.id ?? generateId('inv');
   const invoiceNo =
-    existing?.invoiceNo ?? draft.invoiceNo ?? formatInvoiceNo(invoiceNoPrefix, now, id);
+    draft.invoiceNo ?? existing?.invoiceNo ?? formatInvoiceNo(invoiceNoPrefix, now, id);
 
   const status: InvoiceStatus = draft.status ?? 'draft';
-  const company = draft.company ?? fallbackCompany ?? EMPTY_COMPANY;
-  const client = draft.client ?? fallbackClient ?? EMPTY_CLIENT;
+  const company = { ...(draft.company ?? fallbackCompany ?? EMPTY_COMPANY) };
+  company.id ||= generateId('cmp');
+  const client = { ...(draft.client ?? fallbackClient ?? EMPTY_CLIENT) };
+  client.id ||= generateId('clt');
 
   const rawLineItems: LineItem[] = (draft.lineItems ?? []).map((item, index) => ({
     id: item.id ?? generateId('li'),
@@ -107,9 +109,9 @@ export const buildInvoiceFromDraft = (draft: InvoiceDraft, options: BuildOptions
     currency: CURRENCY_CODE_MYR,
     paymentTermDays,
     notes: draft.notes ?? null,
-    companyId: company.id || generateId('cmp'),
+    companyId: company.id,
     company,
-    clientId: client.id || generateId('clt'),
+    clientId: client.id,
     client,
     lineItems,
     totals,
@@ -119,7 +121,7 @@ export const buildInvoiceFromDraft = (draft: InvoiceDraft, options: BuildOptions
 };
 
 const formatInvoiceNo = (prefix: string, when: Date, id: string): string => {
-  const year = when.getFullYear();
+  const year = toIsoDate(when)?.slice(0, 4) ?? when.getUTCFullYear();
   const suffix = id.slice(-4).toUpperCase();
   return `${prefix}-${year}-${suffix}`;
 };

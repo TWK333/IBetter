@@ -96,3 +96,12 @@ export interface Invoice {
 
 /** Partial draft shape used by the generator (many fields absent). */
 export type InvoiceDraft = Partial<Omit<Invoice, 'id' | 'createdAt' | 'updatedAt'>>;
+
+/** List and reporting queries never need bank details, addresses or line items. */
+export type InvoiceSummary = Pick<
+  Invoice,
+  'id' | 'invoiceNo' | 'issueDate' | 'dueDate' | 'status' | 'clientId'
+> & {
+  client: Pick<Client, 'name'>;
+  totals: Pick<InvoiceTotals, 'grandTotal'>;
+};

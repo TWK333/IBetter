@@ -1,4 +1,4 @@
-import type { Invoice, InvoiceStatus } from '@/types/invoice';
+import type { InvoiceSummary, InvoiceStatus } from '@/types/invoice';
 
 export interface InvoiceListItem {
   id: string;
@@ -20,7 +20,4 @@ export interface InvoiceListTableProps {
   onToggleAll?: () => void;
 }
 
-export type InvoiceLike = Pick<
-  Invoice,
-  'id' | 'invoiceNo' | 'status' | 'client' | 'issueDate' | 'dueDate' | 'totals'
->;
+export type InvoiceLike = InvoiceSummary;

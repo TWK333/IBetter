@@ -17,23 +17,9 @@ export const TOP_NAV_ITEMS: readonly TopNavItem[] = [
     buttonId: '1100101002',
   },
   {
-    label: 'New',
+    label: 'Editor',
     href: '/invoice/generator',
-    match: (pathname): boolean => pathname.startsWith('/invoice'),
+    match: (pathname): boolean => pathname.startsWith('/invoice/'),
     buttonId: '1100101003',
   },
 ] as const;
-
-/** CTA shown at the right edge of the nav bar. */
-export const TOP_NAV_CTA = {
-  label: 'New Invoice',
-  href: '/invoice/generator',
-  buttonId: '1100101099',
-} as const;
-
-export const TOP_NAV_BRAND = {
-  /** Rendered in Playfair; the leading "I" receives the gradient treatment. */
-  primary: 'I',
-  rest: 'Better',
-  tagline: 'Invoices, refined.',
-} as const;

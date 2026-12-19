@@ -2,56 +2,26 @@
 @tailwind components;
 @tailwind utilities;
 
-/* -------------------------------------------------------------------------- */
-/* Design tokens — Royal Editorial (Blue · Gradient · White & Black)          */
-/* -------------------------------------------------------------------------- */
-
 :root {
-  /* Primary — Royal Blue */
-  --ibi-color-primary-deep: #1e3a8a;
-  --ibi-color-primary: #2563eb;
-  --ibi-color-primary-light: #60a5fa;
-
-  /* Gradients */
-  --ibi-gradient-primary: linear-gradient(135deg, #1e3a8a 0%, #2563eb 55%, #60a5fa 100%);
-  --ibi-gradient-primary-hover: linear-gradient(120deg, #1e3a8a 0%, #2563eb 55%, #60a5fa 100%);
-
-  /* Backgrounds — White system */
-  --ibi-color-bg-white: #ffffff;
-  --ibi-color-bg-soft: #f8fafc;
-  --ibi-color-bg-tint: #eef2ff;
-
-  /* Text — Ink system */
-  --ibi-color-ink-black: #0a0a0a;
-  --ibi-color-ink-gray: #1f2937;
-  --ibi-color-ink-muted: #6b7280;
-
-  /* Functional */
-  --ibi-color-paid: #16a34a;
-  --ibi-color-overdue: #dc2626;
-  --ibi-color-pending: #f59e0b;
-  --ibi-color-info: #2563eb;
-
-  /* Lines */
-  --ibi-color-line: #e5e7eb;
-  --ibi-color-line-strong: #cbd5e1;
-
-  /* Fonts (injected via next/font in app/layout.tsx) */
-  --ibi-font-serif: 'Playfair Display', Georgia, Cambria, serif;
-  --ibi-font-sans: 'PT Sans', system-ui, -apple-system, sans-serif;
-  --ibi-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-
-  /* Elevation */
-  --ibi-shadow-card: 0 1px 2px rgba(10, 10, 10, 0.04), 0 8px 24px rgba(30, 58, 138, 0.06);
-  --ibi-shadow-cta: 0 8px 20px rgba(37, 99, 235, 0.28);
-
-  /* Motion */
+  --ibi-font-serif: 'Manrope Variable', system-ui, sans-serif;
+  --ibi-font-sans: 'DM Sans Variable', system-ui, sans-serif;
+  --ibi-font-mono: ui-monospace, monospace;
+  --ibi-shadow-card: 0 2px 4px #153f3610;
+  --ibi-shadow-cta: 0 1px 2px #153f361c;
   --ibi-ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* -------------------------------------------------------------------------- */
-/* Base layer                                                                 */
-/* -------------------------------------------------------------------------- */
+@layer components {
+  .account-field {
+    @apply block text-sm font-semibold;
+  }
+  .account-field input {
+    @apply mt-2 block h-12 w-full rounded-[10px] border border-ibi-line-strong pl-4 pr-12 text-base font-normal placeholder:text-[#728382] focus:border-ibi-primary focus:outline-none;
+  }
+  .account-field input:focus {
+    box-shadow: 0 0 0 3px var(--ibi-color-bg-tint);
+  }
+}
 
 @layer base {
   *,
@@ -72,10 +42,6 @@
     min-height: 100dvh;
     color: var(--ibi-color-ink-black);
     background-color: var(--ibi-color-bg-white);
-    background-image: var(--ibi-glow-image), var(--ibi-grid-image);
-    background-repeat: no-repeat, repeat;
-    background-attachment: fixed, fixed;
-    background-size: auto, 56px 56px;
     font-family: var(--ibi-font-sans);
     font-feature-settings: 'ss01', 'cv11';
     -webkit-font-smoothing: antialiased;
@@ -116,37 +82,10 @@
   }
 }
 
-/* -------------------------------------------------------------------------- */
-/* Body background layers (split so Tailwind can ship tokens too)             */
-/* -------------------------------------------------------------------------- */
-
-:root {
-  --ibi-glow-image: radial-gradient(
-      1200px 560px at 12% -10%,
-      rgba(37, 99, 235, 0.14),
-      transparent 60%
-    ),
-    radial-gradient(900px 520px at 100% 0%, rgba(30, 58, 138, 0.08), transparent 55%);
-
-  --ibi-grid-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'><path d='M56 0H0v56' fill='none' stroke='%230f172a' stroke-opacity='0.035' stroke-width='1'/></svg>");
-}
-
-/* -------------------------------------------------------------------------- */
-/* Utilities                                                                  */
-/* -------------------------------------------------------------------------- */
-
 @layer utilities {
   .ibi-tabular {
     font-variant-numeric: tabular-nums;
     font-feature-settings: 'tnum', 'lnum';
-  }
-
-  .ibi-text-gradient {
-    background-image: var(--ibi-gradient-primary);
-    background-clip: text;
-    -webkit-background-clip: text;
-    color: transparent;
-    -webkit-text-fill-color: transparent;
   }
 
   .ibi-rule {
@@ -174,7 +113,7 @@
     bottom: -4px;
     height: 2px;
     width: 0;
-    background-image: var(--ibi-gradient-primary);
+    background: var(--ibi-color-primary);
     transition: width 340ms var(--ibi-ease-emphasized);
   }
 
@@ -189,13 +128,6 @@
 /* -------------------------------------------------------------------------- */
 
 @layer base {
-  /* Prevent horizontal overflow at 320px viewport */
-  html,
-  body {
-    max-width: 100vw;
-    overflow-x: hidden;
-  }
-
   /* Smooth scrolling on touch devices */
   @media (pointer: coarse) {
     * {
@@ -220,16 +152,15 @@
       min-width: unset;
     }
   }
+}
 
-  /* Horizontal scroll containers hide scrollbar on mobile */
-  .ibi-progress-rail__steps::-webkit-scrollbar,
-  .ibi-generator__rail::-webkit-scrollbar {
-    display: none;
-  }
-
-  .ibi-progress-rail__steps,
-  .ibi-generator__rail {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

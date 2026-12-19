@@ -19,7 +19,7 @@ const LineItemsEditor = ({ className, compact = false }: LineItemsEditorProps): 
   return (
     <section
       className={cn(
-        'ibi-line-items rounded-[20px] border border-ibi-line bg-ibi-bg-white p-4 shadow-ibi-card sm:rounded-3xl sm:p-7',
+        'ibi-line-items rounded-2xl border border-ibi-line bg-ibi-bg-white p-4 shadow-ibi-card sm:rounded-3xl sm:p-7',
         className,
       )}
     >
@@ -35,25 +35,9 @@ const LineItemsEditor = ({ className, compact = false }: LineItemsEditorProps): 
         </span>
       </header>
 
-      {/* Desktop grid header — hidden below md */}
-      <div
-        className={cn(
-          'ibi-line-items__head mt-7 hidden gap-3 border-b border-ibi-line pb-3 text-eyebrow uppercase text-ibi-ink-muted md:grid',
-          'grid-cols-[minmax(0,1.6fr)_minmax(0,0.5fr)_minmax(0,0.6fr)_minmax(0,0.5fr)_minmax(0,0.5fr)_minmax(0,0.7fr)_auto]',
-        )}
-      >
-        <span>Description</span>
-        <span className="text-right">Qty</span>
-        <span className="text-right">Unit price</span>
-        <span className="text-right">Discount</span>
-        <span>SST</span>
-        <span className="text-right">Total</span>
-        <span />
-      </div>
-
       <ul className="ibi-line-items__list mt-4 space-y-4" role="list">
         {items.length === 0 ? (
-          <li className="ibi-line-items__empty bg-ibi-bg-soft/60 rounded-2xl border border-dashed border-ibi-line px-5 py-8 text-center sm:px-6 sm:py-10">
+          <li className="ibi-line-items__empty rounded-2xl border border-dashed border-ibi-line bg-ibi-bg-soft/60 px-5 py-8 text-center sm:px-6 sm:py-10">
             <p className="font-serif text-lg text-ibi-ink-black">No line items yet.</p>
             <p className="mt-1 text-sm text-ibi-ink-muted">
               Add the first item to see a preview update instantly.
@@ -65,13 +49,10 @@ const LineItemsEditor = ({ className, compact = false }: LineItemsEditorProps): 
           <li
             key={item.id}
             className={cn(
-              'ibi-line-items__row bg-ibi-bg-soft/60 rounded-2xl border border-transparent p-4 transition-colors duration-300',
+              'ibi-line-items__row rounded-2xl border border-transparent bg-ibi-bg-soft/60 p-4 transition-colors duration-300',
               'hover:border-ibi-line',
               /* Mobile: stacked card with labeled fields */
               'flex flex-col gap-3',
-              /* Desktop: grid row */
-              'md:grid md:gap-3 md:bg-transparent md:p-0',
-              'md:grid-cols-[minmax(0,1.6fr)_minmax(0,0.5fr)_minmax(0,0.6fr)_minmax(0,0.5fr)_minmax(0,0.5fr)_minmax(0,0.7fr)_auto] md:items-center',
             )}
           >
             <Input
@@ -84,9 +65,9 @@ const LineItemsEditor = ({ className, compact = false }: LineItemsEditorProps): 
               autoComplete="off"
             />
             {/* Mobile: 2-col grid for numeric fields */}
-            <div className="grid grid-cols-2 gap-3 md:contents">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Input
-                label={<span className="md:hidden">Qty</span>}
+                label={<span>Qty</span>}
                 aria-label={`Line ${index + 1} quantity`}
                 value={item.quantity}
                 inputMode="decimal"
@@ -99,7 +80,7 @@ const LineItemsEditor = ({ className, compact = false }: LineItemsEditorProps): 
                 autoComplete="off"
               />
               <Input
-                label={<span className="md:hidden">Unit price</span>}
+                label={<span>Unit price</span>}
                 aria-label={`Line ${index + 1} unit price`}
                 value={item.unitPrice}
                 inputMode="decimal"
@@ -112,7 +93,7 @@ const LineItemsEditor = ({ className, compact = false }: LineItemsEditorProps): 
                 autoComplete="off"
               />
               <Input
-                label={<span className="md:hidden">Discount</span>}
+                label={<span>Discount</span>}
                 aria-label={`Line ${index + 1} discount`}
                 value={item.discount}
                 inputMode="decimal"
@@ -125,7 +106,7 @@ const LineItemsEditor = ({ className, compact = false }: LineItemsEditorProps): 
                 autoComplete="off"
               />
               <Select<number>
-                label={<span className="md:hidden">SST</span>}
+                label={<span>SST</span>}
                 aria-label={`Line ${index + 1} SST rate`}
                 options={SST_SELECT_OPTIONS}
                 value={item.sstRate}
@@ -137,7 +118,7 @@ const LineItemsEditor = ({ className, compact = false }: LineItemsEditorProps): 
               />
             </div>
             {/* Total + remove row */}
-            <div className="flex items-center justify-between md:contents">
+            <div className="flex items-center justify-between">
               <div className="ibi-tabular flex flex-col items-start md:items-end">
                 <span className="font-serif text-base font-semibold text-ibi-ink-black">
                   {formatMyr(item.total)}
@@ -172,7 +153,10 @@ const LineItemsEditor = ({ className, compact = false }: LineItemsEditorProps): 
         </Button>
       </div>
 
-      <footer className="ibi-line-items__totals mt-6 grid gap-4 border-t border-ibi-line pt-5 sm:mt-8 sm:gap-6 sm:pt-6 md:grid-cols-[1fr_auto] md:items-end">
+      <footer
+        id="tax"
+        className="ibi-line-items__totals mt-6 grid scroll-mt-32 gap-4 border-t border-ibi-line pt-5 sm:mt-8 sm:gap-6 sm:pt-6 md:grid-cols-[1fr_auto] md:items-end"
+      >
         <div className="ibi-line-items__words max-w-md">
           <p className="text-eyebrow uppercase text-ibi-ink-muted">Amount in words</p>
           <p className="mt-2 font-serif text-sm leading-relaxed text-ibi-ink-gray">
@@ -190,7 +174,7 @@ const LineItemsEditor = ({ className, compact = false }: LineItemsEditorProps): 
           </div>
           <p className="mt-3 text-eyebrow uppercase text-ibi-ink-muted">Grand total</p>
           <p className="ibi-tabular mt-1 font-serif text-display-md font-semibold">
-            <span className="ibi-text-gradient">{formatMyr(totals.grandTotal)}</span>
+            <span className="text-ibi-primary">{formatMyr(totals.grandTotal)}</span>
           </p>
         </div>
       </footer>

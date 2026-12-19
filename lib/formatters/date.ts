@@ -1,5 +1,13 @@
 import { APP_LOCALE_DEFAULT } from '@/lib/constants/app';
 
+const BUSINESS_ZONE = 'Asia/Kuala_Lumpur';
+const calendar = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: BUSINESS_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
 export type DateInput = Date | string | number | null | undefined;
 
 /** Coerce any date-like input into a `Date`, returning `null` on failure. */
@@ -14,6 +22,7 @@ export const formatDateLong = (input: DateInput, locale = APP_LOCALE_DEFAULT): s
   const date = toDate(input);
   if (!date) return '—';
   return new Intl.DateTimeFormat(locale, {
+    timeZone: BUSINESS_ZONE,
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -25,6 +34,7 @@ export const formatDateShort = (input: DateInput, locale = APP_LOCALE_DEFAULT): 
   const date = toDate(input);
   if (!date) return '—';
   return new Intl.DateTimeFormat(locale, {
+    timeZone: BUSINESS_ZONE,
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -35,10 +45,7 @@ export const formatDateShort = (input: DateInput, locale = APP_LOCALE_DEFAULT): 
 export const toIsoDate = (input: DateInput): string | null => {
   const date = toDate(input);
   if (!date) return null;
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return calendar.format(date);
 };
 
 /** Compute a due date from an issue date + payment-term days. */
@@ -46,6 +53,6 @@ export const computeDueDate = (issueDate: DateInput, paymentTermDays: number): D
   const base = toDate(issueDate);
   if (!base) return null;
   const due = new Date(base);
-  due.setDate(due.getDate() + paymentTermDays);
+  due.setUTCDate(due.getUTCDate() + paymentTermDays);
   return due;
 };

@@ -42,7 +42,7 @@ const Card = forwardRef<HTMLElement, CardProps>((props, ref) => {
       {accent ? (
         <span
           aria-hidden="true"
-          className="ibi-card__accent pointer-events-none absolute left-0 top-6 h-10 w-[3px] rounded-r-full bg-ibi-gradient-primary"
+          className="ibi-card__accent pointer-events-none absolute left-0 top-6 h-10 w-[3px] rounded-r-full bg-ibi-primary"
         />
       ) : null}
 

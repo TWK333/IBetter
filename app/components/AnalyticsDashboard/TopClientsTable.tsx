@@ -7,7 +7,7 @@ const TopClientsTable = ({ data, className }: TopClientsProps): JSX.Element => {
   return (
     <article
       className={cn(
-        'ibi-card ibi-top-clients rounded-[20px] border border-ibi-line bg-ibi-bg-white p-5 shadow-ibi-card sm:rounded-3xl sm:p-7',
+        'ibi-card ibi-top-clients rounded-2xl border border-ibi-line bg-ibi-bg-white p-5 shadow-ibi-card sm:rounded-3xl sm:p-7',
         className,
       )}
     >
@@ -23,10 +23,7 @@ const TopClientsTable = ({ data, className }: TopClientsProps): JSX.Element => {
       ) : (
         <ul className="divide-y divide-ibi-line" role="list">
           {data.map((client, index) => (
-            <li
-              key={client.clientId}
-              className="flex items-center gap-4 py-3 first:pt-0 last:pb-0"
-            >
+            <li key={client.clientId} className="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
               <span className="ibi-tabular flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-ibi-line text-xs font-semibold text-ibi-ink-muted">
                 {index + 1}
               </span>

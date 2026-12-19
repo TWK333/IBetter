@@ -80,9 +80,9 @@ model Account {
 model Company {
   id                  String   @id @default(cuid())
   name                String
-  ssmRegistrationNo   String   @unique
+  ssmRegistrationNo   String
   sstRegistrationNo   String?
-  tin                 String?  @unique
+  tin                 String?
 
   addressLine1        String
   addressLine2        String?
@@ -109,6 +109,8 @@ model Company {
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 
+  @@unique([userId, ssmRegistrationNo])
+  @@unique([userId, tin])
   @@index([name])
   @@index([userId])
 }
@@ -153,7 +155,7 @@ model Client {
 
 model Invoice {
   id                  String         @id @default(cuid())
-  invoiceNo           String         @unique
+  invoiceNo           String
   status              InvoiceStatus  @default(DRAFT)
 
   issueDate           DateTime       @db.Date
@@ -191,6 +193,8 @@ model Invoice {
 
   // ---- Indexes -----------------------------------------------------------
   @@index([userId])
+  @@unique([userId, invoiceNo])
+  @@index([userId, issueDate, id])
   @@index([status, issueDate])
   @@index([clientId])
   @@index([companyId])

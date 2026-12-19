@@ -8,8 +8,6 @@ export interface ProgressStage {
 export interface ProgressRailProps {
   /** Currently active stage. */
   current: GeneratorStage;
-  /** Stages that are complete (rendered in solid gradient). */
-  completed?: readonly GeneratorStage[];
   /** Click handler for jumping directly to a stage. */
   onSelect?: (stage: GeneratorStage) => void;
   className?: string;

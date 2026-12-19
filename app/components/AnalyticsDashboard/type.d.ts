@@ -1,4 +1,9 @@
-import type { MonthlyRevenue, AgeingBucket, TopClient, DashboardSummary } from '@/lib/analytics-metrics/type';
+import type {
+  MonthlyRevenue,
+  AgeingBucket,
+  TopClient,
+  DashboardSummary,
+} from '@/lib/analytics-metrics/type';
 
 export interface RevenueChartProps {
   data: MonthlyRevenue[];

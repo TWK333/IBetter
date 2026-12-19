@@ -36,13 +36,12 @@ export const batchExport = async (
 
   const seen = new Set<string>();
 
-  for (const id of ids) {
-    const invoice = db.invoices ? await db.invoices.get(id) : db.mock.invoices.get(id);
-    if (!invoice) {
-      logger.warn('[batch-export] invoice not found, skipping', { id });
-      continue;
-    }
-
+  const uniqueIds = [...new Set(ids)];
+  const invoices = db.invoices
+    ? await db.invoices.getMany(uniqueIds)
+    : uniqueIds.flatMap((id) => db.mock.invoices.get(id) ?? []);
+  for (const invoice of invoices) {
+    const { id } = invoice;
     try {
       const result = await exporter.export(invoice);
       // Deduplicate filenames

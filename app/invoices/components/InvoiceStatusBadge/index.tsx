@@ -8,7 +8,7 @@ const InvoiceStatusBadge = ({ status, className }: InvoiceStatusBadgeProps): JSX
   return (
     <span
       className={cn(
-        'ibi-status-badge inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em]',
+        'ibi-status-badge inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold',
         visual.bgClass,
         visual.textClass,
         className,

@@ -19,7 +19,7 @@ const FormEditor = ({ className }: FormEditorProps): JSX.Element => {
   return (
     <section className={cn('ibi-form-editor flex flex-col gap-5', className)}>
       {/* Seller */}
-      <Card accent eyebrow="Seller" title="You" description="Rendered on the invoice letterhead.">
+      <Card id="seller" className="scroll-mt-32" title="Your business">
         <div className="grid gap-4 md:grid-cols-2">
           <Input
             label="Company name"
@@ -81,7 +81,7 @@ const FormEditor = ({ className }: FormEditorProps): JSX.Element => {
       </Card>
 
       {/* Buyer */}
-      <Card accent eyebrow="Buyer" title="Your client" description="Who is receiving this invoice.">
+      <Card id="buyer" className="scroll-mt-32" title="Client details">
         <div className="grid gap-4 md:grid-cols-2">
           <Input
             label="Client name"
@@ -137,13 +137,8 @@ const FormEditor = ({ className }: FormEditorProps): JSX.Element => {
       </Card>
 
       {/* Schedule */}
-      <Card
-        accent
-        eyebrow="Schedule"
-        title="Dates &amp; numbering"
-        description="Payment terms drive the due date automatically when left untouched."
-      >
-        <div className="grid gap-4 md:grid-cols-4">
+      <Card accent eyebrow="Schedule" title="Dates &amp; numbering">
+        <div className="grid gap-4 md:grid-cols-2">
           <Input
             label="Invoice no."
             placeholder="INV-2026-0001"
@@ -185,7 +180,7 @@ const FormEditor = ({ className }: FormEditorProps): JSX.Element => {
       <Card
         accent
         eyebrow="Notes"
-        title="Anything else?"
+        title="Payment instructions"
         description="Printed at the bottom of the invoice — payment instructions, PO references, thank-you message."
       >
         <Input

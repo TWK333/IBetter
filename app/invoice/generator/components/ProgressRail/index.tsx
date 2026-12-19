@@ -1,76 +1,43 @@
 'use client';
 
 import { cn } from '@/lib/cn';
-
 import { PROGRESS_STAGES } from './_config';
-import { progressPercent, stageIndex } from './_util';
 import type { ProgressRailProps } from './type';
 
-const ROMAN_NUMERALS = ['I', 'II', 'III', 'IV', 'V'] as const;
-
-const ProgressRail = ({
-  current,
-  completed = [],
-  onSelect,
-  className,
-}: ProgressRailProps): JSX.Element => {
-  const currentIndex = stageIndex(current);
-  const percent = progressPercent(current);
-
+export default function ProgressRail({ current, onSelect, className }: ProgressRailProps) {
   return (
-    <div className={cn('ibi-progress-rail w-full', className)}>
-      <div className="ibi-progress-rail__track relative h-[2px] w-full overflow-hidden rounded-full bg-ibi-line">
-        <span
-          aria-hidden="true"
-          className="ibi-progress-rail__fill absolute left-0 top-0 h-full bg-ibi-gradient-primary transition-[width] duration-700 ease-ibi-emphasized"
-          style={{ width: `${percent}%` }}
-        />
-      </div>
-
-      <ol className="ibi-progress-rail__steps mt-5 flex gap-3 overflow-x-auto pb-1 sm:grid sm:grid-cols-5 sm:overflow-visible sm:pb-0" role="list">
-        {PROGRESS_STAGES.map((stage, index) => {
-          const isCurrent = stage.id === current;
-          const isComplete = completed.includes(stage.id) || index < currentIndex;
-          const interactive = Boolean(onSelect);
-
+    <nav aria-label="Invoice sections" className={className}>
+      <ol className="grid grid-cols-5">
+        {PROGRESS_STAGES.map(({ id, label }, index) => {
+          const active = id === current;
           return (
-            <li
-              key={stage.id}
-              className="ibi-progress-rail__step flex shrink-0 items-baseline gap-2 sm:shrink sm:gap-3"
-            >
+            <li key={id}>
               <button
                 type="button"
-                disabled={!interactive}
-                onClick={interactive ? (): void => onSelect?.(stage.id) : undefined}
-                data-active={isCurrent || undefined}
-                data-complete={isComplete || undefined}
+                disabled={!onSelect}
+                onClick={() => onSelect?.(id)}
+                aria-current={active ? 'step' : undefined}
                 className={cn(
-                  'ibi-progress-rail__numeral flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-xs font-semibold sm:h-7 sm:w-7',
-                  'transition-colors duration-300',
-                  isCurrent &&
-                    'border-ibi-primary bg-ibi-gradient-primary text-white shadow-ibi-cta',
-                  !isCurrent && isComplete && 'border-ibi-primary text-ibi-primary',
-                  !isCurrent && !isComplete && 'border-ibi-line text-ibi-ink-muted',
-                  interactive && 'hover:border-ibi-primary hover:text-ibi-primary-deep',
-                  !interactive && 'cursor-default',
+                  'flex w-full flex-col items-center gap-2 rounded-lg py-1 text-xs font-medium hover:bg-ibi-bg-soft sm:flex-row sm:justify-center sm:gap-3 sm:text-sm',
+                  active ? 'text-ibi-primary' : 'text-ibi-ink-muted',
                 )}
               >
-                {ROMAN_NUMERALS[index] ?? index + 1}
+                <span
+                  className={cn(
+                    'grid h-7 w-7 place-items-center rounded-full border text-xs font-bold',
+                    active
+                      ? 'border-ibi-primary bg-ibi-primary text-white'
+                      : 'border-ibi-line-strong',
+                  )}
+                >
+                  {index + 1}
+                </span>
+                {label}
               </button>
-              <span
-                className={cn(
-                  'ibi-progress-rail__label truncate font-serif text-sm',
-                  isCurrent ? 'text-ibi-ink-black' : 'text-ibi-ink-muted',
-                )}
-              >
-                {stage.label}
-              </span>
             </li>
           );
         })}
       </ol>
-    </div>
+    </nav>
   );
-};
-
-export default ProgressRail;
+}

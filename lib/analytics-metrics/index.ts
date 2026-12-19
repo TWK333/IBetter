@@ -6,8 +6,9 @@
  */
 
 import Decimal from 'decimal.js';
+import { toIsoDate } from '@/lib/formatters/date';
 
-import type { Invoice } from '@/types/invoice';
+import type { InvoiceSummary } from '@/types/invoice';
 
 import type {
   AgeingBucket,
@@ -21,26 +22,47 @@ import type {
 /* Monthly revenue (last 12 months)                                            */
 /* -------------------------------------------------------------------------- */
 
+const isIssued = (invoice: InvoiceSummary) =>
+  invoice.status !== 'draft' && invoice.status !== 'cancelled';
 const MONTH_LABELS = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
 ] as const;
 
 export const computeMonthlyRevenue = (
-  invoices: readonly Invoice[],
+  invoices: readonly InvoiceSummary[],
   months = 12,
+  now = new Date(),
 ): MonthlyRevenue[] => {
-  const now = new Date();
-  const buckets = new Map<string, { issued: Decimal; paid: Decimal; issuedCount: number; paidCount: number }>();
+  const buckets = new Map<
+    string,
+    { issued: Decimal; paid: Decimal; issuedCount: number; paidCount: number }
+  >();
 
-  // Initialize buckets for the last N months
+  const today = new Date(toIsoDate(now) ?? now);
   for (let i = months - 1; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    buckets.set(key, { issued: new Decimal(0), paid: new Decimal(0), issuedCount: 0, paidCount: 0 });
+    const d = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - i, 1));
+    const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+    buckets.set(key, {
+      issued: new Decimal(0),
+      paid: new Decimal(0),
+      issuedCount: 0,
+      paidCount: 0,
+    });
   }
 
   for (const inv of invoices) {
+    if (!isIssued(inv)) continue;
     const issueMonth = inv.issueDate.slice(0, 7); // "YYYY-MM"
     const bucket = buckets.get(issueMonth);
     if (bucket) {
@@ -75,15 +97,17 @@ export const computeMonthlyRevenue = (
 /* -------------------------------------------------------------------------- */
 
 const AGEING_RANGES = [
-  { label: 'Current', range: '0–30', min: 0, max: 30 },
+  { label: '0–30', range: '0–30', min: 0, max: 30 },
   { label: '31–60', range: '31–60', min: 31, max: 60 },
   { label: '61–90', range: '61–90', min: 61, max: 90 },
-  { label: '90+', range: '90+', min: 91, max: Infinity },
+  { label: '91+', range: '91+', min: 91, max: Infinity },
 ] as const;
 
-export const computeAgeingBuckets = (invoices: readonly Invoice[]): AgeingBucket[] => {
-  const now = new Date();
-  const nowMs = now.getTime();
+export const computeAgeingBuckets = (
+  invoices: readonly InvoiceSummary[],
+  now = new Date(),
+): AgeingBucket[] => {
+  const nowMs = new Date(toIsoDate(now) ?? now).getTime();
 
   const buckets = AGEING_RANGES.map((r) => ({
     label: r.label,
@@ -94,9 +118,7 @@ export const computeAgeingBuckets = (invoices: readonly Invoice[]): AgeingBucket
     max: r.max,
   }));
 
-  const overdue = invoices.filter(
-    (inv) => inv.status === 'sent' || inv.status === 'overdue',
-  );
+  const overdue = invoices.filter((inv) => inv.status === 'sent' || inv.status === 'overdue');
 
   for (const inv of overdue) {
     const dueMs = new Date(inv.dueDate).getTime();
@@ -123,13 +145,11 @@ export const computeAgeingBuckets = (invoices: readonly Invoice[]): AgeingBucket
 /* Top 10 clients by revenue                                                   */
 /* -------------------------------------------------------------------------- */
 
-export const computeTopClients = (
-  invoices: readonly Invoice[],
-  limit = 10,
-): TopClient[] => {
+export const computeTopClients = (invoices: readonly InvoiceSummary[], limit = 10): TopClient[] => {
   const map = new Map<string, { name: string; total: Decimal; count: number }>();
 
   for (const inv of invoices) {
+    if (!isIssued(inv)) continue;
     const existing = map.get(inv.clientId);
     if (existing) {
       existing.total = existing.total.plus(inv.totals.grandTotal);
@@ -158,14 +178,17 @@ export const computeTopClients = (
 /* Dashboard summary                                                           */
 /* -------------------------------------------------------------------------- */
 
-export const computeDashboardSummary = (invoices: readonly Invoice[]): DashboardSummary => {
+export const computeDashboardSummary = (invoices: readonly InvoiceSummary[]): DashboardSummary => {
   let totalRevenue = new Decimal(0);
   let totalPaid = new Decimal(0);
   let totalOutstanding = new Decimal(0);
+  let count = 0;
   let paidCount = 0;
   let overdueCount = 0;
 
   for (const inv of invoices) {
+    if (!isIssued(inv)) continue;
+    count++;
     totalRevenue = totalRevenue.plus(inv.totals.grandTotal);
 
     if (inv.status === 'paid') {
@@ -182,7 +205,6 @@ export const computeDashboardSummary = (invoices: readonly Invoice[]): Dashboard
     }
   }
 
-  const count = invoices.length;
   const avg = count > 0 ? totalRevenue.dividedBy(count) : new Decimal(0);
 
   return {
@@ -200,7 +222,7 @@ export const computeDashboardSummary = (invoices: readonly Invoice[]): Dashboard
 /* Composite                                                                   */
 /* -------------------------------------------------------------------------- */
 
-export const computeAnalytics = (invoices: readonly Invoice[]): AnalyticsData => ({
+export const computeAnalytics = (invoices: readonly InvoiceSummary[]): AnalyticsData => ({
   summary: computeDashboardSummary(invoices),
   monthly: computeMonthlyRevenue(invoices),
   ageing: computeAgeingBuckets(invoices),

@@ -1,4 +1,4 @@
-import type { Invoice, InvoiceStatus } from '@/types/invoice';
+import type { InvoiceStatus } from '@/types/invoice';
 
 const VALID_STATUSES: readonly InvoiceStatus[] = ['draft', 'sent', 'paid', 'overdue', 'cancelled'];
 
@@ -24,21 +24,4 @@ export const parseInvoiceListFilters = (
         : 'all';
   const search = toStringParam(params.q).trim().slice(0, 120);
   return { status, search };
-};
-
-export const applyInvoiceListFilters = (
-  invoices: readonly Invoice[],
-  filters: InvoiceListFilters,
-): Invoice[] => {
-  const needle = filters.search.toLowerCase();
-  return invoices.filter((invoice) => {
-    if (filters.status !== 'all' && invoice.status !== filters.status) return false;
-    if (needle) {
-      const hay = [invoice.invoiceNo, invoice.client.name, invoice.company.name]
-        .join(' | ')
-        .toLowerCase();
-      if (!hay.includes(needle)) return false;
-    }
-    return true;
-  });
 };

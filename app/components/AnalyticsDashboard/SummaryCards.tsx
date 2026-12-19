@@ -1,52 +1,38 @@
-import { cn } from '@/lib/cn';
 import { formatMyr } from '@/lib/formatters/currency';
-
 import type { SummaryCardsProps } from './type';
 
-const STATS = [
-  { key: 'totalRevenue', label: 'Total revenue', accent: true },
-  { key: 'totalPaid', label: 'Paid', accent: false },
-  { key: 'totalOutstanding', label: 'Outstanding', accent: false },
-  { key: 'averageInvoiceValue', label: 'Avg. invoice', accent: false },
-] as const;
-
-const COUNTERS = [
-  { key: 'invoiceCount', label: 'Invoices' },
-  { key: 'paidCount', label: 'Paid' },
-  { key: 'overdueCount', label: 'Overdue' },
-] as const;
-
-const SummaryCards = ({ data, className }: SummaryCardsProps): JSX.Element => {
+export default function SummaryCards({ data }: SummaryCardsProps) {
+  const cards = [
+    ['Total invoiced', data.totalRevenue, data.invoiceCount, 'issued'],
+    ['Paid', data.totalPaid, data.paidCount, 'paid'],
+    ['Outstanding', data.totalOutstanding, data.invoiceCount - data.paidCount, 'unpaid'],
+    ['Average invoice', data.averageInvoiceValue, data.invoiceCount, 'issued'],
+  ] as const;
   return (
-    <div className={cn('ibi-summary-cards grid gap-4 sm:grid-cols-2 lg:grid-cols-4', className)}>
-      {STATS.map(({ key, label, accent }) => (
-        <article
-          key={key}
-          className="rounded-[20px] border border-ibi-line bg-ibi-bg-white p-5 shadow-ibi-card sm:rounded-3xl sm:p-6"
+    <dl className="grid overflow-hidden rounded-2xl border border-ibi-line bg-white shadow-ibi-card sm:grid-cols-2 lg:grid-cols-4">
+      {cards.map(([label, value, count, detail], i) => (
+        <div
+          key={label}
+          className={
+            i === 0
+              ? 'bg-ibi-primary-deep p-5 text-white sm:p-6'
+              : 'grid grid-cols-[1fr_auto] items-center border-ibi-line px-5 py-3 max-sm:border-t sm:block sm:border-l sm:p-6'
+          }
         >
-          <p className="text-eyebrow uppercase text-ibi-ink-muted">{label}</p>
-          <p className={cn('ibi-tabular mt-3 font-serif text-2xl font-semibold sm:text-3xl', accent && 'ibi-text-gradient')}>
-            {formatMyr(data[key])}
-          </p>
-        </article>
+          <dt className="text-sm font-medium">{label}</dt>
+          <dd className="ibi-tabular break-words font-serif text-lg font-extrabold tracking-[-.035em] sm:mt-2 sm:text-[clamp(22px,2vw,30px)]">
+            {formatMyr(value)}
+          </dd>
+          <dd className="mt-1 flex items-center gap-2 text-xs sm:mt-3 sm:text-sm">
+            {i === 3
+              ? 'Per issued invoice'
+              : `${count} ${count === 1 ? 'invoice' : 'invoices'} ${detail}`}
+            {i === 2 && data.overdueCount > 0 && (
+              <span className="text-ibi-func-overdue">· {data.overdueCount} overdue</span>
+            )}
+          </dd>
+        </div>
       ))}
-
-      {/* Counts row */}
-      <div className="col-span-full grid grid-cols-3 gap-4">
-        {COUNTERS.map(({ key, label }) => (
-          <article
-            key={key}
-            className="rounded-[20px] border border-ibi-line bg-ibi-bg-white p-5 text-center shadow-ibi-card sm:rounded-3xl sm:p-6"
-          >
-            <p className="ibi-tabular font-serif text-3xl font-semibold text-ibi-ink-black">
-              {data[key]}
-            </p>
-            <p className="mt-1 text-eyebrow uppercase text-ibi-ink-muted">{label}</p>
-          </article>
-        ))}
-      </div>
-    </div>
+    </dl>
   );
-};
-
-export default SummaryCards;
+}

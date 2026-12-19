@@ -25,8 +25,10 @@ export const useListFilters = (initialSearch: string): UseListFiltersResult => {
 
   // Debounced URL sync for the search term.
   useEffect(() => {
+    if (searchValue.trim() === initialSearch) return;
     const handle = setTimeout(() => {
       const params = new URLSearchParams(searchParams.toString());
+      params.delete('page');
       if (searchValue.trim() === '') {
         params.delete('q');
       } else {
@@ -37,12 +39,12 @@ export const useListFilters = (initialSearch: string): UseListFiltersResult => {
     }, DEBOUNCE_MS);
 
     return () => clearTimeout(handle);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchValue]);
+  }, [searchValue, initialSearch, router, searchParams]);
 
   const selectStatus = useCallback<UseListFiltersResult['selectStatus']>(
     (status) => {
       const params = new URLSearchParams(searchParams.toString());
+      params.delete('page');
       if (status === 'all') {
         params.delete('status');
       } else {

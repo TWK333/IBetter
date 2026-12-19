@@ -61,5 +61,9 @@ export const safeJson = async (request: Request): Promise<unknown | null> => {
   if (!text) return null;
   const trimmed = text.trim();
   if (trimmed[0] !== '{' && trimmed[0] !== '[') return null;
-  return JSON.parse(trimmed) as unknown;
+  try {
+    return JSON.parse(trimmed) as unknown;
+  } catch {
+    return null;
+  }
 };

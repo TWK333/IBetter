@@ -18,6 +18,8 @@ export const toDecimal = (input: DecimalInput | null | undefined): Decimal => {
   if (input === null || input === undefined || input === '') {
     return new Decimal(0);
   }
+  if (typeof input === 'string' && !/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(input.trim()))
+    return new Decimal(0);
   const decimal = new Decimal(String(input));
   return decimal.isFinite() ? decimal : new Decimal(0);
 };

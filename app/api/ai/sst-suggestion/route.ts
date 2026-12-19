@@ -77,10 +77,6 @@ export const POST = async (request: NextRequest): Promise<Response> => {
     return Response.json({ ok: true, data }, { status: 200 });
   } catch (error) {
     logger.error('[api/ai/sst-suggestion] SST suggestion failed', { error });
-    return fail(
-      500,
-      API_ERROR_CODES.INTERNAL,
-      'SST suggestion failed. Apply the rate manually.',
-    );
+    return fail(500, API_ERROR_CODES.INTERNAL, 'SST suggestion failed. Apply the rate manually.');
   }
 };

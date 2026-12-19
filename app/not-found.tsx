@@ -8,7 +8,7 @@ const NotFoundPage = (): JSX.Element => {
         <div className="animate-ibi-fade-up">
           <p className="text-eyebrow uppercase text-ibi-ink-muted">404 · Lost in the ledger</p>
           <h1 className="mt-6 font-serif text-display-xl font-semibold text-ibi-ink-black">
-            Nothing <span className="ibi-text-gradient">filed under</span> that address.
+            Nothing <span className="text-ibi-primary">filed under</span> that address.
           </h1>
           <p className="mt-8 max-w-xl text-lg leading-relaxed text-ibi-ink-gray">
             The page you tried to open has either moved or never existed in this studio. Let us
@@ -17,7 +17,7 @@ const NotFoundPage = (): JSX.Element => {
           <div className="mt-10 flex flex-wrap items-center gap-5">
             <Link
               href="/"
-              className="group inline-flex items-center gap-2 rounded-full bg-ibi-gradient-primary px-6 py-3 text-sm font-semibold text-white shadow-ibi-cta transition-all duration-500 ease-ibi-emphasized hover:-translate-y-[1px] hover:bg-ibi-gradient-primary-hover hover:shadow-ibi-cta-hover"
+              className="group inline-flex items-center gap-2 rounded-full bg-ibi-primary px-6 py-3 text-sm font-semibold text-white shadow-ibi-cta transition-all duration-500 ease-ibi-emphasized hover:-translate-y-[1px] hover:bg-ibi-primary-deep hover:shadow-ibi-cta-hover"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Back to Dashboard
@@ -32,7 +32,7 @@ const NotFoundPage = (): JSX.Element => {
         </div>
 
         <aside
-          className="animate-ibi-fade-up rounded-[28px] border border-ibi-line bg-ibi-bg-white p-10 shadow-ibi-card"
+          className="animate-ibi-fade-up rounded-2xl border border-ibi-line bg-ibi-bg-white p-10 shadow-ibi-card"
           style={{ animationDelay: '120ms' }}
         >
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-ibi-bg-tint text-ibi-primary">

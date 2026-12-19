@@ -38,7 +38,7 @@ const SelectInner = <TValue extends string | number>(
       className={cn('ibi-select-field flex flex-col gap-2', wrapperClassName)}
     >
       {label ? (
-        <span className="ibi-select-field__label text-eyebrow uppercase text-ibi-ink-muted">
+        <span className="ibi-select-field__label text-sm font-medium text-ibi-ink-gray">
           {label}
           {required ? <span className="ml-1 text-ibi-func-overdue">*</span> : null}
         </span>
@@ -51,7 +51,7 @@ const SelectInner = <TValue extends string | number>(
           'ibi-select-field__control group relative flex items-center rounded-xl border bg-ibi-bg-white px-4',
           'border-ibi-line shadow-[0_1px_0_rgba(15,23,42,0.02)]',
           'transition-all duration-300 ease-ibi-emphasized',
-          'focus-within:border-ibi-primary focus-within:shadow-[0_0_0_4px_rgba(37,99,235,0.10)]',
+          'focus-within:border-ibi-primary focus-within:ring-2 focus-within:ring-ibi-bg-tint',
           'hover:border-ibi-line-strong',
           hasError &&
             'border-ibi-func-overdue focus-within:!border-ibi-func-overdue focus-within:!shadow-[0_0_0_4px_rgba(220,38,38,0.10)]',

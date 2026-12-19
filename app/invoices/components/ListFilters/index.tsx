@@ -17,9 +17,14 @@ const ListFilters = ({
   const { searchValue, setSearchValue, selectStatus } = useListFilters(initialSearch);
 
   return (
-    <section className={cn('ibi-list-filters flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center', className)}>
+    <section
+      className={cn(
+        'ibi-list-filters flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center',
+        className,
+      )}
+    >
       <div
-        role="tablist"
+        role="group"
         aria-label="Filter by status"
         className="ibi-list-filters__chips flex flex-wrap items-center gap-2"
       >
@@ -29,14 +34,13 @@ const ListFilters = ({
             <button
               key={chip.value}
               type="button"
-              role="tab"
-              aria-selected={isActive}
+              aria-pressed={isActive}
               onClick={(): void => selectStatus(chip.value)}
               className={cn(
-                'ibi-list-filters__chip relative inline-flex min-h-[44px] items-center rounded-full border px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] transition-all duration-300 sm:min-h-0',
+                'ibi-list-filters__chip relative inline-flex min-h-[44px] items-center rounded-full border px-4 py-2 text-sm font-semibold transition-all duration-300 sm:min-h-0',
                 isActive
-                  ? 'border-transparent bg-ibi-gradient-primary text-white shadow-ibi-cta'
-                  : 'hover:border-ibi-primary/40 border-ibi-line bg-ibi-bg-white text-ibi-ink-gray hover:text-ibi-ink-black',
+                  ? 'border-transparent bg-ibi-primary text-white shadow-ibi-cta'
+                  : 'border-ibi-line bg-ibi-bg-white text-ibi-ink-gray hover:border-ibi-primary/40 hover:text-ibi-ink-black',
               )}
             >
               {chip.label}
@@ -45,10 +49,11 @@ const ListFilters = ({
         })}
       </div>
 
-      <div className="ibi-list-filters__search w-full sm:ml-auto sm:w-auto sm:max-w-xs">
+      <div className="ibi-list-filters__search w-full sm:ml-auto sm:w-72">
         <Input
           inputSize="md"
-          placeholder="Search invoice no. or client"
+          placeholder="Search invoices"
+          maxLength={120}
           value={searchValue}
           onChange={(event): void => setSearchValue(event.target.value)}
           leadingElement={<Search className="h-4 w-4" aria-hidden="true" />}

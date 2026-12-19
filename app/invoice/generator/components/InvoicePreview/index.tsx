@@ -26,17 +26,14 @@ const InvoicePreview = ({ className, sticky = false }: InvoicePreviewProps): JSX
         <span className="ibi-tabular text-[11px] text-ibi-ink-muted">A4 · Portrait</span>
       </header>
 
-      <article
-        className="ibi-invoice-preview__paper relative overflow-hidden rounded-[28px] bg-ibi-bg-white shadow-ibi-paper ring-1 ring-ibi-line"
-        style={{ aspectRatio: '210 / 297' }}
-      >
+      <article className="ibi-invoice-preview__paper relative break-words rounded-xl bg-ibi-bg-white shadow-ibi-paper ring-1 ring-ibi-line">
         {/* Gradient header bar */}
         <span
           aria-hidden="true"
-          className="ibi-invoice-preview__accent absolute inset-x-0 top-0 h-[6px] bg-ibi-gradient-primary"
+          className="ibi-invoice-preview__accent absolute inset-x-0 top-0 h-[6px] bg-ibi-primary"
         />
 
-        <div className="ibi-invoice-preview__body flex h-full flex-col gap-5 p-7">
+        <div className="ibi-invoice-preview__body flex flex-col gap-5 p-4 sm:p-7">
           {/* Branding */}
           <section className="flex items-start justify-between gap-6">
             <div>
@@ -118,25 +115,25 @@ const InvoicePreview = ({ className, sticky = false }: InvoicePreviewProps): JSX
 
           {/* Line items */}
           <section className="flex-1 overflow-hidden">
-            <div className="grid grid-cols-[1.6fr_0.4fr_0.6fr_0.6fr] gap-3 border-b border-ibi-line pb-2 text-[10px] uppercase tracking-[0.24em] text-ibi-ink-muted">
+            <div className="grid grid-cols-[minmax(0,1.5fr)_0.6fr_1fr_1fr] gap-1 border-b border-ibi-line pb-2 text-[10px] uppercase tracking-wide text-ibi-ink-muted">
               <span>Description</span>
               <span className="ibi-tabular text-right">Qty</span>
               <span className="ibi-tabular text-right">Price</span>
               <span className="ibi-tabular text-right">Total</span>
             </div>
-            <ul className="divide-ibi-line/70 mt-2 divide-y" role="list">
+            <ul className="mt-2 divide-y divide-ibi-line/70" role="list">
               {lineItems.length === 0 ? (
                 <li className="py-4 text-[12px] italic text-ibi-ink-muted">
                   Line items will show up here as you add them.
                 </li>
               ) : null}
-              {lineItems.slice(0, 8).map((item) => (
+              {lineItems.map((item) => (
                 <li
                   key={item.id}
-                  className="grid grid-cols-[1.6fr_0.4fr_0.6fr_0.6fr] gap-3 py-2 text-[12px] text-ibi-ink-black"
+                  className="grid grid-cols-[minmax(0,1.5fr)_0.6fr_1fr_1fr] gap-1 py-2 text-[12px] text-ibi-ink-black"
                 >
-                  <span className="truncate">{placeholder(item.description, 'Item')}</span>
-                  <span className="ibi-tabular text-right">{item.quantity}</span>
+                  <span className="break-words">{placeholder(item.description, 'Item')}</span>
+                  <span className="ibi-tabular text-right">{Number(item.quantity)}</span>
                   <span className="ibi-tabular text-right">
                     {formatMyr(item.unitPrice, { withSymbol: false })}
                   </span>
@@ -164,8 +161,8 @@ const InvoicePreview = ({ className, sticky = false }: InvoicePreviewProps): JSX
             </div>
             <div className="mt-4 flex items-baseline justify-between border-t border-ibi-line pt-3">
               <span className="text-eyebrow uppercase text-ibi-ink-muted">Grand total</span>
-              <span className="ibi-tabular font-serif text-display-md font-semibold">
-                <span className="ibi-text-gradient">
+              <span className="ibi-tabular font-serif text-xl font-semibold sm:text-2xl">
+                <span className="text-ibi-primary">
                   {formatMyr(draft.totals?.grandTotal ?? '0')}
                 </span>
               </span>

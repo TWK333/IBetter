@@ -5,11 +5,13 @@
  * Validates: email format, password ≥ 8 chars, email not already taken.
  */
 
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 
-import { db } from '@/lib/db';
+import { prisma } from '@/lib/db/prisma';
+import { safeJson } from '@/lib/api/response';
 
 const registerSchema = z.object({
   name: z.string().min(1, 'Name is required').max(100),
@@ -19,7 +21,7 @@ const registerSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const body = await safeJson(req);
     const parsed = registerSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -31,7 +33,7 @@ export async function POST(req: NextRequest) {
 
     const { name, email, password } = parsed.data;
 
-    if (!db.prisma) {
+    if (!prisma) {
       // Mock mode: pretend registration succeeded
       return NextResponse.json(
         { ok: true, data: { id: 'mock-user', email, name } },
@@ -40,13 +42,16 @@ export async function POST(req: NextRequest) {
     }
 
     // Check if email is already taken
-    const existingUser = await db.prisma.user.findUnique({
+    const existingUser = await prisma.user.findUnique({
       where: { email },
     });
 
     if (existingUser) {
       return NextResponse.json(
-        { ok: false, error: { code: 'EMAIL_TAKEN', message: 'An account with this email already exists' } },
+        {
+          ok: false,
+          error: { code: 'EMAIL_TAKEN', message: 'An account with this email already exists' },
+        },
         { status: 409 },
       );
     }
@@ -55,7 +60,7 @@ export async function POST(req: NextRequest) {
     const hashedPassword = await bcrypt.hash(password, 12);
 
     // Create user
-    const user = await db.prisma.user.create({
+    const user = await prisma.user.create({
       data: { name, email, hashedPassword },
       select: { id: true, name: true, email: true },
     });

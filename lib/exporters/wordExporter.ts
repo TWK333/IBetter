@@ -239,9 +239,9 @@ const buildDocument = (invoice: Invoice): Document => {
           emptyLine(),
 
           // Summary
-          summaryLine('Subtotal', formatMyr(totals.subtotal)),
+          summaryLine('Net subtotal', formatMyr(totals.subtotal)),
           ...(Number(totals.totalDiscount) > 0
-            ? [summaryLine('Discount', `− ${formatMyr(totals.totalDiscount)}`)]
+            ? [summaryLine('Discount included', formatMyr(totals.totalDiscount))]
             : []),
           summaryLine('SST', formatMyr(totals.sstAmount)),
           summaryLine('Grand Total', formatMyr(totals.grandTotal), true),

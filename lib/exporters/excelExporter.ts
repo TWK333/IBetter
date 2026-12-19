@@ -65,9 +65,10 @@ const buildWorkbook = (invoice: Invoice): ExcelJS.Workbook => {
     { width: 36 }, // A - Description
     { width: 10 }, // B - Qty
     { width: 14 }, // C - Unit Price
-    { width: 10 }, // D - SST %
-    { width: 14 }, // E - SST Amount
-    { width: 16 }, // F - Total
+    { width: 14 }, // D - Discount
+    { width: 10 }, // E - SST %
+    { width: 20 }, // F - SST Amount
+    { width: 19 }, // G - Total
   ];
 
   let row = 1;
@@ -121,7 +122,15 @@ const buildWorkbook = (invoice: Invoice): ExcelJS.Workbook => {
   row += 2;
 
   // --- Line items table ---
-  const tableHeaders = ['Description', 'Qty', 'Unit Price', 'SST %', 'SST Amount', 'Total'];
+  const tableHeaders = [
+    'Description',
+    'Qty',
+    'Unit Price',
+    'Discount',
+    'SST %',
+    'SST Amount',
+    'Total',
+  ];
   const headerRow = ws.getRow(row);
   tableHeaders.forEach((h, i) => {
     const cell = headerRow.getCell(i + 1);
@@ -149,106 +158,49 @@ const buildWorkbook = (invoice: Invoice): ExcelJS.Workbook => {
     r.getCell(3).numFmt = currencyFmt;
     r.getCell(3).alignment = { horizontal: 'right' };
 
-    r.getCell(4).value = item.sstRate / 100;
-    r.getCell(4).font = bodyFont;
-    r.getCell(4).numFmt = '0%';
-    r.getCell(4).alignment = { horizontal: 'right' };
-
-    // SST Amount formula: (Qty * UnitPrice - Discount) * SST%
-    r.getCell(5).value = {
-      formula: `(B${row}*C${row})*D${row}`,
-      result: Number(item.sstAmount),
-    } as ExcelJS.CellFormulaValue;
-    r.getCell(5).font = bodyFont;
-    r.getCell(5).numFmt = currencyFmt;
-    r.getCell(5).alignment = { horizontal: 'right' };
-
-    // Total formula: Qty * UnitPrice + SST Amount
-    r.getCell(6).value = {
-      formula: `B${row}*C${row}+E${row}`,
-      result: Number(item.total),
-    } as ExcelJS.CellFormulaValue;
-    r.getCell(6).font = bodyFont;
-    r.getCell(6).numFmt = currencyFmt;
-    r.getCell(6).alignment = { horizontal: 'right' };
-
-    // Light bottom border
-    for (let c = 1; c <= 6; c++) {
-      r.getCell(c).border = {
-        bottom: { style: 'thin', color: { argb: `FF${OFFICE_COLORS.line}` } },
-      };
+    r.getCell(4).value = Number(item.discount);
+    r.getCell(5).value = item.sstRate / 100;
+    // Match recalcLineItem, including the order of rounding and the zero floor.
+    const net = `ROUND(MAX(0,B${row}*C${row}-ROUND(D${row},2)),2)`;
+    r.getCell(6).value = { formula: `ROUND(${net}*E${row},2)`, result: Number(item.sstAmount) };
+    r.getCell(7).value = { formula: `${net}+F${row}`, result: Number(item.total) };
+    for (let column = 1; column <= 7; column++) {
+      const cell = r.getCell(column);
+      cell.font = bodyFont;
+      if (column >= 4) cell.numFmt = column === 5 ? '0%' : currencyFmt;
+      cell.border = { bottom: { style: 'thin', color: { argb: `FF${OFFICE_COLORS.line}` } } };
     }
-
     row++;
   });
   const lastDataRow = row - 1;
-
-  row++; // blank row
-
-  // --- Summary with formulas ---
-  // Subtotal = SUM of (Qty * Unit Price) for all items
-  ws.getCell(`E${row}`).value = 'Subtotal';
-  ws.getCell(`E${row}`).font = bodyFont;
-  ws.getCell(`F${row}`).value = {
-    formula: `SUMPRODUCT(B${firstDataRow}:B${lastDataRow},C${firstDataRow}:C${lastDataRow})`,
-    result: Number(totals.subtotal),
-  } as ExcelJS.CellFormulaValue;
-  ws.getCell(`F${row}`).font = bodyFont;
-  ws.getCell(`F${row}`).numFmt = currencyFmt;
-  ws.getCell(`F${row}`).alignment = { horizontal: 'right' };
+  const sum = (column: string) =>
+    lineItems.length ? `SUM(${column}${firstDataRow}:${column}${lastDataRow})` : '0';
   row++;
-
-  // Discount
-  if (Number(totals.totalDiscount) > 0) {
-    ws.getCell(`E${row}`).value = 'Discount';
-    ws.getCell(`E${row}`).font = bodyFont;
-    ws.getCell(`F${row}`).value = -Number(totals.totalDiscount);
-    ws.getCell(`F${row}`).font = bodyFont;
-    ws.getCell(`F${row}`).numFmt = currencyFmt;
-    ws.getCell(`F${row}`).alignment = { horizontal: 'right' };
+  const summary = [
+    ['Net subtotal', `ROUND(${sum('G')}-${sum('F')},2)`, totals.subtotal],
+    ['SST', sum('F'), totals.sstAmount],
+    ['GRAND TOTAL', sum('G'), totals.grandTotal],
+  ] as const;
+  for (const [label, formula, amount] of summary) {
+    const key = ws.getCell(`F${row}`);
+    const value = ws.getCell(`G${row}`);
+    key.value = label;
+    value.value = { formula, result: Number(amount) };
+    value.numFmt = currencyFmt;
+    key.font = value.font =
+      label === 'GRAND TOTAL'
+        ? { ...boldBodyFont, size: 12, color: { argb: `FF${OFFICE_COLORS.primaryDeep}` } }
+        : bodyFont;
     row++;
   }
-
-  // SST
-  const sstSumRow = row;
-  ws.getCell(`E${row}`).value = 'SST';
-  ws.getCell(`E${row}`).font = bodyFont;
-  ws.getCell(`F${row}`).value = {
-    formula: `SUM(E${firstDataRow}:E${lastDataRow})`,
-    result: Number(totals.sstAmount),
-  } as ExcelJS.CellFormulaValue;
-  ws.getCell(`F${row}`).font = bodyFont;
-  ws.getCell(`F${row}`).numFmt = currencyFmt;
-  ws.getCell(`F${row}`).alignment = { horizontal: 'right' };
   row++;
-
-  // Grand Total
-  const subtotalRow = sstSumRow - (Number(totals.totalDiscount) > 0 ? 2 : 1);
-  ws.getCell(`E${row}`).value = 'GRAND TOTAL';
-  ws.getCell(`E${row}`).font = { ...boldBodyFont, size: 12 };
-  ws.getCell(`F${row}`).value = {
-    formula: `SUM(F${subtotalRow}:F${sstSumRow})`,
-    result: Number(totals.grandTotal),
-  } as ExcelJS.CellFormulaValue;
-  ws.getCell(`F${row}`).font = {
-    ...boldBodyFont,
-    size: 12,
-    color: { argb: `FF${OFFICE_COLORS.primaryDeep}` },
-  };
-  ws.getCell(`F${row}`).numFmt = currencyFmt;
-  ws.getCell(`F${row}`).alignment = { horizontal: 'right' };
-  ws.getCell(`F${row}`).border = {
-    top: { style: 'medium', color: { argb: `FF${OFFICE_COLORS.lineStrong}` } },
-  };
-  row += 2;
-
   // Amount in words
   if (totals.amountInWords) {
     ws.getCell(`A${row}`).value = 'Amount in words:';
     ws.getCell(`A${row}`).font = labelFont;
     ws.getCell(`B${row}`).value = totals.amountInWords;
     ws.getCell(`B${row}`).font = { ...bodyFont, italic: true };
-    ws.mergeCells(`B${row}:F${row}`);
+    ws.mergeCells(`B${row}:G${row}`);
     row += 2;
   }
 
@@ -278,7 +230,7 @@ const buildWorkbook = (invoice: Invoice): ExcelJS.Workbook => {
     row++;
     ws.getCell(`A${row}`).value = invoice.notes;
     ws.getCell(`A${row}`).font = { ...bodyFont, color: { argb: `FF${OFFICE_COLORS.inkGray}` } };
-    ws.mergeCells(`A${row}:F${row}`);
+    ws.mergeCells(`A${row}:G${row}`);
   }
 
   return wb;
